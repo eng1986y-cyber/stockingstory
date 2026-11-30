@@ -769,7 +769,7 @@ function renderHeader(current) {
           </form>
           <nav class="header-nav-wrap" aria-label="회원 메뉴">
             <a href="products.html" data-nav="products" style="${btnStyle(current === 'products')}">전체상품</a>
-            <a href="products-band.html" data-nav="products-band" style="${btnStyle(current === 'products-band')}">🎵 밴드전용</a>
+            <a href="products-band.html" data-nav="products-band" style="${btnStyle(current === 'products-band')}"> 밴드전용</a>
             <a href="cart.html" data-nav="cart" style="${btnStyle(current === 'cart')}">장바구니 <span id="cart-count" style="margin-left:4px;">0</span></a>
             <a href="orders.html" data-nav="orders" style="${btnStyle(current === 'orders')}">주문조회</a>
             ${userBtns}
