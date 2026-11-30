@@ -1,12 +1,13 @@
 // ============================================================
 // members.js — 회원 목록 / 상세 / 등급·상태 / 쿠폰 발급 / 비밀번호 변경
-// 의존: utils.js (esc, formatKST), config.js
+// 의존: utils.js (esc, formatKST, downloadCSV, printHTML), config.js
 // ============================================================
 
 let allMembers = [];
 let filteredMembers = [];
 let memberPage = 1;
 const MEMBER_PER_PAGE = 10;
+let selectedMemberIds = new Set();
 
 // ⭐ 비밀번호 SHA-256 해시 (signup.html과 동일 로직)
 async function sha256(text) {
@@ -29,7 +30,9 @@ async function loadMembers() {
     return;
   }
   allMembers = data || [];
-  document.getElementById('member-check-all').checked = false;
+  selectedMemberIds.clear();
+  const checkAll = document.getElementById('member-check-all');
+  if (checkAll) checkAll.checked = false;
   applyMemberSearch(document.getElementById('member-search').value.trim());
 }
 
@@ -61,7 +64,7 @@ function renderMembers() {
 
   listEl.innerHTML = items.map(m => `
     <div class="row-item">
-      <input type="checkbox" class="row-check member-check" data-id="${m.id}">
+      <input type="checkbox" class="row-check member-check" data-id="${m.id}" ${selectedMemberIds.has(String(m.id)) ? 'checked' : ''}>
       <div style="flex:1; min-width:200px;">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
           <span class="row-strong">${esc(m.name || '이름없음')}</span>
@@ -81,6 +84,15 @@ function renderMembers() {
     </div>
   `).join('');
 
+  // 개별 체크박스 이벤트
+  listEl.querySelectorAll('.member-check').forEach(cb => {
+    cb.onchange = () => {
+      const id = String(cb.dataset.id);
+      cb.checked ? selectedMemberIds.add(id) : selectedMemberIds.delete(id);
+      syncMemberCheckAll();
+    };
+  });
+
   listEl.querySelectorAll('.issue-coupon-btn').forEach(btn => {
     btn.onclick = () => openCouponIssueModal(btn.dataset.id);
   });
@@ -96,7 +108,18 @@ function renderMembers() {
     };
   });
 
+  syncMemberCheckAll();
   renderMemberPagination(totalPages);
+}
+
+// ⭐ 현재 페이지의 개별 체크 상태에 맞춰 전체선택 체크박스 동기화
+function syncMemberCheckAll() {
+  const checkAll = document.getElementById('member-check-all');
+  if (!checkAll) return;
+  const boxes = [...document.querySelectorAll('.member-check')];
+  const checkedCount = boxes.filter(b => b.checked).length;
+  checkAll.checked = boxes.length > 0 && checkedCount === boxes.length;
+  checkAll.indeterminate = checkedCount > 0 && checkedCount < boxes.length;
 }
 
 function renderMemberPagination(totalPages) {
@@ -170,7 +193,7 @@ function openCouponIssueModal(memberId) {
   };
 }
 
-// ============ 회원 상세 모달 (⭐ 통관번호 수정칸 제거) ============
+// ============ 회원 상세 모달 ============
 function openMemberDetailModal(memberId) {
   const m = allMembers.find(x => String(x.id) === String(memberId));
   if (!m) return;
@@ -191,7 +214,6 @@ function openMemberDetailModal(memberId) {
     return `${part('year')}/${part('month')}/${part('day')} ${part('hour')}:${part('minute')}`;
   };
 
-  // ⭐ 개인통관고유부호는 정보 표시용으로만 남김 (수정 불가)
   const fields = [
     ['회원가입 날짜', formatMemberCreatedAt(m.created_at)],
     ['아이디', display(m.user_id || m.username)],
@@ -232,7 +254,6 @@ function openMemberDetailModal(memberId) {
         </label>
       </div>
 
-      <!-- ⭐ 비밀번호 변경 영역 -->
       <div style="margin-top:14px; padding:14px; background:#f9fafb; border:1px dashed #d1d5db; border-radius:8px;">
         <div style="font-size:13px; font-weight:700; color:#111827; margin-bottom:10px;">🔑 비밀번호 변경</div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
@@ -262,7 +283,6 @@ function openMemberDetailModal(memberId) {
     const statusValue = modal.querySelector('#member-status-select').value;
     const gradeValue = modal.querySelector('#member-grade-select').value;
 
-    // ⭐ 비밀번호 검증
     const newPw = modal.querySelector('#member-new-password').value;
     const confirmPw = modal.querySelector('#member-confirm-password').value;
 
@@ -279,7 +299,6 @@ function openMemberDetailModal(memberId) {
 
     const payload = { status: statusValue, grade: gradeValue };
 
-    // ⭐ 비밀번호 해시 후 payload에 추가
     if (newPw) {
       try {
         payload.password = await sha256(newPw);
@@ -320,3 +339,62 @@ document.getElementById('member-search').addEventListener('keypress', e => {
     applyMemberSearch(e.target.value.trim());
   }
 });
+
+// ============ ⭐ 전체선택 / 일괄 엑셀·인쇄·삭제 ============
+document.getElementById('member-check-all').onchange = e => {
+  document.querySelectorAll('.member-check').forEach(cb => {
+    cb.checked = e.target.checked;
+    const id = String(cb.dataset.id);
+    e.target.checked ? selectedMemberIds.add(id) : selectedMemberIds.delete(id);
+  });
+};
+
+document.getElementById('member-bulk-del-btn').onclick = async () => {
+  if (!selectedMemberIds.size) return alert('삭제할 회원을 선택해주세요.');
+  if (!confirm(`선택한 ${selectedMemberIds.size}명의 회원을 삭제할까요?`)) return;
+  const ids = [...selectedMemberIds];
+  const { error } = await db.from('members').delete().in('id', ids);
+  if (error) alert('삭제 실패: ' + error.message);
+  else {
+    alert('삭제 완료');
+    selectedMemberIds.clear();
+    loadMembers();
+  }
+};
+
+document.getElementById('member-excel-selected-btn').onclick = () => {
+  if (!selectedMemberIds.size) return alert('선택된 회원이 없습니다.');
+  const rows = [['가입일','아이디','이름','등급','상태','연락처','이메일','주소','상세주소','통관번호']];
+  allMembers.filter(m => selectedMemberIds.has(String(m.id))).forEach(m => {
+    rows.push([
+      formatKST(m.created_at),
+      m.user_id || m.username || '',
+      m.name || '',
+      m.grade || '',
+      m.status || '정상',
+      m.phone || '',
+      m.email || '',
+      m.address || '',
+      m.address_detail || '',
+      m.customs_number || m.customs_code || ''
+    ]);
+  });
+  downloadCSV(`members_selected_${Date.now()}.csv`, rows);
+};
+
+document.getElementById('member-print-selected-btn').onclick = () => {
+  if (!selectedMemberIds.size) return alert('선택된 회원이 없습니다.');
+  const rows = [['가입일','아이디','이름','등급','상태','연락처','이메일']];
+  allMembers.filter(m => selectedMemberIds.has(String(m.id))).forEach(m => {
+    rows.push([
+      formatKST(m.created_at),
+      m.user_id || m.username || '',
+      m.name || '',
+      m.grade || '',
+      m.status || '정상',
+      m.phone || '',
+      m.email || ''
+    ]);
+  });
+  printHTML(`회원 목록 (${selectedMemberIds.size}명)`, rows);
+};

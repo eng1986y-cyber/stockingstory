@@ -6,7 +6,7 @@
 
 let orderGroups = [];
 let orderRows = [];
-let selectedOrders = new Set();
+let selectedOrderNumbers = new Set(); // ⭐ 인덱스 대신 주문번호로 선택 관리
 
 async function loadOrders() {
   const listEl = document.getElementById('order-list');
@@ -21,6 +21,10 @@ async function loadOrders() {
   if (!orderRows.length) {
     listEl.innerHTML = '<p style="text-align:center;color:#9ca3af;">주문이 없습니다.</p>';
     orderGroups = [];
+    selectedOrderNumbers.clear();
+    const checkAll = document.getElementById('order-check-all');
+    if (checkAll) checkAll.checked = false;
+    updateOrderBulkBtn();
     return;
   }
 
@@ -43,6 +47,10 @@ async function loadOrders() {
   });
   orderGroups = Array.from(groupsMap.values());
 
+  // 이전 선택 중 사라진 주문번호 정리
+  const validKeys = new Set(orderGroups.map(g => g.orderNumber));
+  [...selectedOrderNumbers].forEach(k => { if (!validKeys.has(k)) selectedOrderNumbers.delete(k); });
+
   listEl.innerHTML = orderGroups.map((g, idx) => {
     const f = g.first;
     const products = g.items.map(it => `${esc(it.product_name || '상품명 없음')} ×${Number(it.quantity || 1)}`).join(' / ');
@@ -57,9 +65,10 @@ async function loadOrders() {
     const tracking = [...new Set(g.items.map(x => x.tracking_number).filter(Boolean))].join(', ');
     const memo = [...new Set(g.items.map(x => x.memo).filter(Boolean))].join(' / ');
     const status = f.status || '주문접수';
+    const checked = selectedOrderNumbers.has(g.orderNumber) ? 'checked' : '';
     return `
       <div class="row-item ${g.isDeleted ? 'deleted-order' : ''}" style="align-items:flex-start; ${g.isDeleted ? 'border:2px solid #f59e0b;background:#fffbeb;' : ''}">
-        <input type="checkbox" class="row-check order-group-check" data-group-idx="${idx}">
+        <input type="checkbox" class="row-check order-group-check" data-group-idx="${idx}" data-order-number="${esc(g.orderNumber)}" ${checked}>
         <div style="flex:1;min-width:220px;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;">
             <span class="order-num">${esc(g.orderNumber)}</span>
@@ -91,8 +100,9 @@ async function loadOrders() {
   // 이벤트 바인딩
   listEl.querySelectorAll('.order-group-check').forEach(cb => {
     cb.onchange = () => {
-      const idx = Number(cb.dataset.groupIdx);
-      cb.checked ? selectedOrders.add(idx) : selectedOrders.delete(idx);
+      const key = cb.dataset.orderNumber;
+      cb.checked ? selectedOrderNumbers.add(key) : selectedOrderNumbers.delete(key);
+      syncOrderCheckAll();
       updateOrderBulkBtn();
     };
   });
@@ -124,34 +134,51 @@ async function loadOrders() {
       if (g) printHTML(`주문서 - ${g.orderNumber}`, [ORDER_COLS, ...g.items.map(o => ORDER_COLS.map(k => o[k] ?? ''))]);
     };
   });
+
+  syncOrderCheckAll();
+  updateOrderBulkBtn();
+}
+
+// ⭐ 전체선택 체크박스 상태 동기화
+function syncOrderCheckAll() {
+  const checkAll = document.getElementById('order-check-all');
+  if (!checkAll) return;
+  const boxes = [...document.querySelectorAll('.order-group-check')];
+  const checkedCount = boxes.filter(b => b.checked).length;
+  checkAll.checked = boxes.length > 0 && checkedCount === boxes.length;
+  checkAll.indeterminate = checkedCount > 0 && checkedCount < boxes.length;
 }
 
 function updateOrderBulkBtn() {
   const btn = document.getElementById('order-bulk-del-btn');
-  btn.classList.toggle('active', selectedOrders.size > 0);
-  btn.textContent = selectedOrders.size ? `삭제 표시 (${selectedOrders.size}건)` : '삭제 표시';
+  if (!btn) return;
+  btn.classList.toggle('active', selectedOrderNumbers.size > 0);
+  btn.textContent = selectedOrderNumbers.size ? `삭제 표시 (${selectedOrderNumbers.size}건)` : '삭제 표시';
 }
 
 // ============ 전체 선택 ============
 document.getElementById('order-check-all').onchange = e => {
   document.querySelectorAll('.order-group-check').forEach(cb => {
     cb.checked = e.target.checked;
-    const idx = Number(cb.dataset.groupIdx);
-    e.target.checked ? selectedOrders.add(idx) : selectedOrders.delete(idx);
+    const key = cb.dataset.orderNumber;
+    e.target.checked ? selectedOrderNumbers.add(key) : selectedOrderNumbers.delete(key);
   });
   updateOrderBulkBtn();
 };
 
 // ============ 선택 삭제 표시 (soft) ============
 document.getElementById('order-bulk-del-btn').onclick = async () => {
-  if (!selectedOrders.size) return;
-  if (!confirm(`선택한 ${selectedOrders.size}개 주문을 삭제 표시할까요? (데이터는 보존됩니다)`)) return;
+  if (!selectedOrderNumbers.size) return;
+  if (!confirm(`선택한 ${selectedOrderNumbers.size}개 주문을 삭제 표시할까요? (데이터는 보존됩니다)`)) return;
   const ids = [];
-  selectedOrders.forEach(idx => { const g = orderGroups[idx]; if (g) ids.push(...g.ids); });
+  selectedOrderNumbers.forEach(key => {
+    const g = orderGroups.find(x => x.orderNumber === key);
+    if (g) ids.push(...g.ids);
+  });
   const { error } = await db.from('orders').update({ is_deleted: true }).in('id', ids);
   if (error) alert(error.message);
   else {
-    selectedOrders.clear();
+    selectedOrderNumbers.clear();
     document.getElementById('order-check-all').checked = false;
     alert('삭제 표시했습니다.');
     loadOrders();
@@ -160,14 +187,17 @@ document.getElementById('order-bulk-del-btn').onclick = async () => {
 
 // ============ 선택 완전 삭제 (hard) ============
 document.getElementById('order-bulk-hard-del-btn').onclick = async () => {
-  if (!selectedOrders.size) return alert('삭제할 주문을 선택해주세요.');
-  if (!confirm(`선택한 ${selectedOrders.size}개 주문을 데이터베이스에서 완전히 삭제할까요?\n이 작업은 복구할 수 없습니다.`)) return;
+  if (!selectedOrderNumbers.size) return alert('삭제할 주문을 선택해주세요.');
+  if (!confirm(`선택한 ${selectedOrderNumbers.size}개 주문을 데이터베이스에서 완전히 삭제할까요?\n이 작업은 복구할 수 없습니다.`)) return;
   const ids = [];
-  selectedOrders.forEach(idx => { const g = orderGroups[idx]; if (g) ids.push(...g.ids); });
+  selectedOrderNumbers.forEach(key => {
+    const g = orderGroups.find(x => x.orderNumber === key);
+    if (g) ids.push(...g.ids);
+  });
   const { error } = await db.from('orders').delete().in('id', ids);
   if (error) alert('완전 삭제 실패: ' + error.message);
   else {
-    selectedOrders.clear();
+    selectedOrderNumbers.clear();
     document.getElementById('order-check-all').checked = false;
     alert('주문이 완전히 삭제되었습니다.');
     loadOrders();
@@ -176,23 +206,23 @@ document.getElementById('order-bulk-hard-del-btn').onclick = async () => {
 
 // ============ 선택 엑셀 / 인쇄 ============
 document.getElementById('order-excel-selected-btn').onclick = () => {
-  if (!selectedOrders.size) return alert('선택된 주문이 없습니다.');
+  if (!selectedOrderNumbers.size) return alert('선택된 주문이 없습니다.');
   const rows = [ORDER_COLS];
-  selectedOrders.forEach(idx => {
-    const g = orderGroups[idx];
+  selectedOrderNumbers.forEach(key => {
+    const g = orderGroups.find(x => x.orderNumber === key);
     if (g) g.items.forEach(o => rows.push(ORDER_COLS.map(k => o[k] ?? '')));
   });
   downloadCSV(`orders_selected_${Date.now()}.csv`, rows);
 };
 
 document.getElementById('order-print-selected-btn').onclick = () => {
-  if (!selectedOrders.size) return alert('선택된 주문이 없습니다.');
+  if (!selectedOrderNumbers.size) return alert('선택된 주문이 없습니다.');
   const rows = [ORDER_COLS];
-  selectedOrders.forEach(idx => {
-    const g = orderGroups[idx];
+  selectedOrderNumbers.forEach(key => {
+    const g = orderGroups.find(x => x.orderNumber === key);
     if (g) g.items.forEach(o => rows.push(ORDER_COLS.map(k => o[k] ?? '')));
   });
-  printHTML(`주문 목록 (${selectedOrders.size}건)`, rows);
+  printHTML(`주문 목록 (${selectedOrderNumbers.size}건)`, rows);
 };
 
 // ============ 클라이언트 측 검색 (간이) ============
