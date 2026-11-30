@@ -194,7 +194,7 @@
       let shippingLabel = '';
       if (pricing.targetGrade === 'wholesale') shippingLabel = `<span style="color:#f59e0b; font-weight:700;">배송: 해운 / 착불</span>`;
       else if (pricing.targetGrade === 'vip') shippingLabel = `<span style="color:#10b981; font-weight:700;">배송: 택배 / 무료</span>`;
-      else if (pricing.targetGrade === 'band') shippingLabel = pricing.shippingFee > 0 ? `<span style="color:#22c55e; font-weight:700;">🎵 밴드전용 · 배송비 ${won(pricing.shippingFee)}</span>` : `<span style="color:#10b981;">🎵 밴드전용 · 무료배송</span>`;
+      else if (pricing.targetGrade === 'band') shippingLabel = pricing.shippingFee > 0 ? `<span style="color:#22c55e; font-weight:700;"> 밴드전용 · 배송비 ${won(pricing.shippingFee)}</span>` : `<span style="color:#10b981;"> 밴드전용 · 무료배송</span>`;
       else shippingLabel = pricing.shippingFee > 0 ? `<span style="color:#888;">배송비 ${won(pricing.shippingFee)}</span>` : `<span style="color:#10b981;">무료배송</span>`;
 
       const colors = data.colors || [], sizes = data.sizes || [], hemOptions = data.hem_option || [], otherOptions = data.other_option || [];
@@ -217,7 +217,7 @@
       // ⭐ 밴드 뱃지 추가
       const gradeBadge = targetGrade === 'wholesale' ? `<span style="display:inline-block; margin-left:8px; background:#f59e0b; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">도매전용</span>`
                         : targetGrade === 'vip' ? `<span style="display:inline-block; margin-left:8px; background:#a855f7; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">VIP전용</span>`
-                        : targetGrade === 'band' ? `<span style="display:inline-block; margin-left:8px; background:#22c55e; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">🎵 밴드전용</span>`
+                        : targetGrade === 'band' ? `<span style="display:inline-block; margin-left:8px; background:#22c55e; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;"> 밴드전용</span>`
                         : '';
 
       const discountInfo = hasDiscount ? `<div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><span style="color:#9ca3af; text-decoration:line-through; font-size:14px;">${won(pricing.basePrice)}</span><span style="background:#ef4444; color:#fff; font-size:11px; font-weight:700; padding:2px 6px; border-radius:4px;">${pricing.discountRate}% 할인</span></div>` : '';
