@@ -199,6 +199,41 @@
       transform: none !important;
       box-shadow: none !important;
     }
+
+    /* ⭐ 구글 애드센스 광고 영역 */
+    #google-ads-section {
+      max-width: 1400px;
+      margin: 32px auto 40px;
+      padding: 0 16px;
+      box-sizing: border-box;
+      width: 100%;
+    }
+    #google-ads-container {
+      background: #fafafa;
+      border: 1px dashed #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      min-height: 120px;
+      text-align: center;
+      overflow: hidden;
+    }
+    body.dark #google-ads-container {
+      background: #151515;
+      border-color: #222;
+    }
+    #google-ads-container ins.adsbygoogle { display: block; width: 100%; }
+    .ads-label {
+      font-size: 10px;
+      color: #9ca3af;
+      text-align: center;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+      font-weight: 600;
+    }
+    @media (max-width: 768px) {
+      #google-ads-section { margin: 20px auto 30px; padding: 0 12px; }
+      #google-ads-container { padding: 10px; min-height: 100px; border-radius: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -266,6 +301,12 @@
         <div id="board-pagination" class="board-pagination"></div>
       </div>
     </div>
+  </div>
+
+  <!-- ⭐ 구글 애드센스 광고 영역 (게시판 바로 아래) -->
+  <div id="google-ads-section" style="display:none;">
+    <div class="ads-label">ADVERTISEMENT</div>
+    <div id="google-ads-container"></div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -800,8 +841,75 @@
     }
     document.getElementById('board-write-btn')?.addEventListener('click', showBoardWriteModal);
 
+    // ============================================================
+    // ⭐ 구글 애드센스 로드
+    // ============================================================
+    async function loadGoogleAds() {
+      try {
+        const { data } = await db.from('settings').select('key, value')
+          .in('key', ['google_adsense_script', 'google_adsense_unit']);
+        const map = {};
+        (data || []).forEach(r => { map[r.key] = r.value || ''; });
+
+        const adScript = (map.google_adsense_script || '').trim();
+        const adUnit = (map.google_adsense_unit || '').trim();
+
+        // 하나라도 없으면 광고 영역 숨김
+        if (!adScript && !adUnit) {
+          const sec = document.getElementById('google-ads-section');
+          if (sec) sec.style.display = 'none';
+          return;
+        }
+
+        const sec = document.getElementById('google-ads-section');
+        const container = document.getElementById('google-ads-container');
+        if (!sec || !container) return;
+
+        // ① 자동 광고 스크립트 <head>에 삽입 (이미 있으면 skip)
+        if (adScript) {
+          if (!document.querySelector('script[src*="pagead2.googlesyndication.com"]')) {
+            // script 태그 문자열을 DOM으로 변환
+            const tmp = document.createElement('div');
+            tmp.innerHTML = adScript;
+            tmp.querySelectorAll('script').forEach(oldScript => {
+              const newScript = document.createElement('script');
+              Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+              if (oldScript.textContent) newScript.textContent = oldScript.textContent;
+              document.head.appendChild(newScript);
+            });
+          }
+        }
+
+        // ② 광고 단위 코드 삽입
+        if (adUnit) {
+          container.innerHTML = adUnit;
+          // <script> 태그 재실행 (innerHTML로 넣은 스크립트는 실행 안 됨)
+          container.querySelectorAll('script').forEach(oldScript => {
+            const newScript = document.createElement('script');
+            Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+            if (oldScript.textContent) newScript.textContent = oldScript.textContent;
+            oldScript.parentNode.replaceChild(newScript, oldScript);
+          });
+          // adsbygoogle.push 안전 호출
+          try {
+            if (window.adsbygoogle && document.querySelector('#google-ads-container ins.adsbygoogle')) {
+              (window.adsbygoogle = window.adsbygoogle || []).push({});
+            }
+          } catch (e) {
+            console.warn('[ads] push 오류:', e);
+          }
+        }
+
+        sec.style.display = 'block';
+      } catch (e) {
+        console.warn('[ads] 로드 실패:', e);
+        const sec = document.getElementById('google-ads-section');
+        if (sec) sec.style.display = 'none';
+      }
+    }
+
     (async () => {
-      await Promise.all([loadBanner(), loadPromoVideo(), loadProducts(), loadPopularProducts(), loadNotices(), loadBoardPosts()]);
+      await Promise.all([loadBanner(), loadPromoVideo(), loadProducts(), loadPopularProducts(), loadNotices(), loadBoardPosts(), loadGoogleAds()]);
       await loadHeroBg();
     })();
   </script>
