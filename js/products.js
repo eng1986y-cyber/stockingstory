@@ -52,9 +52,11 @@ const getPerPage = () => isAdminMobile() ? PER_PAGE_MOBILE : PER_PAGE_DESKTOP;
 let selectedProductIds = new Set();
 const listEl = document.getElementById('admin-list');
 
+// ⭐ 밴드 뱃지 추가
 function targetGradeBadge(g) {
   if (g === 'wholesale') return `<span class="target-badge target-wholesale">도매</span>`;
   if (g === 'vip') return `<span class="target-badge target-vip">VIP</span>`;
+  if (g === 'band') return `<span class="target-badge target-band">밴드</span>`;
   return `<span class="target-badge target-all">일반</span>`;
 }
 
@@ -201,7 +203,7 @@ function bindProductEvents() {
   });
 }
 
-// ============ 상품 수정 모달 ============
+// ============ 상품 수정 모달 ⭐ 밴드전용 옵션 추가 ============
 function showProductEditModal(p) {
   const tg = p.target_grade || 'all';
   const modal = document.createElement('div');
@@ -223,6 +225,7 @@ function showProductEditModal(p) {
           <option value="all" ${tg === 'all' ? 'selected' : ''}>일반(전체)</option>
           <option value="wholesale" ${tg === 'wholesale' ? 'selected' : ''}>도매전용</option>
           <option value="vip" ${tg === 'vip' ? 'selected' : ''}>VIP전용</option>
+          <option value="band" ${tg === 'band' ? 'selected' : ''}>밴드전용</option>
         </select>
         <input name="detail_images" placeholder="상세 이미지 URL" style="grid-column:1/-1;" value="${(p.detail_images || []).join(', ')}">
         <div class="edit-size-section" style="grid-column:1/-1;">
