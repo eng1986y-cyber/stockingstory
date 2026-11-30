@@ -251,7 +251,7 @@
 
         <section id="tab-settings" class="admin-section">
           <h1 class="page-title">사이트 설정</h1>
-          <p class="page-subtitle">로고, 배너, 배경이미지, 푸터, SNS, 배송비, 홍보영상, 회원가입 쿠폰, 입금계좌</p>
+          <p class="page-subtitle">로고, 배너, 배경이미지, 푸터, SNS, 배송비, 홍보영상, 회원가입 쿠폰, 입금계좌, 구글 애드센스</p>
           <div class="tab-loading" id="settings-loading">설정 로드 중...</div>
 
           <div class="settings-split" id="settings-content" style="display:none;">
@@ -314,6 +314,51 @@
                 </div>
                 <p id="hero-bg-msg" class="msg"></p>
                 <div id="hero-bg-preview" class="preview-box" style="display:none;"><div class="preview-label">현재 배경 이미지</div><img id="hero-bg-preview-img"></div>
+              </div>
+
+              <!-- ⭐ 구글 애드센스 카드 추가 -->
+              <div class="card" style="background:#eff6ff !important; border:2px solid #3b82f6 !important;">
+                <div class="card-title" style="color:#1e40af;">구글 애드센스 (Google AdSense)</div>
+                <p style="margin:0 0 12px; font-size:12px; color:#1e40af;">메인페이지 상품문의 게시판 바로 아래에 광고가 표시됩니다.</p>
+
+                <div style="display:grid; gap:14px;">
+                  <div>
+                    <label style="display:block; font-size:12px; font-weight:700; color:#1e40af; margin-bottom:6px;">
+                      ① 자동 광고 스크립트 (선택)
+                    </label>
+                    <p style="margin:0 0 6px; font-size:11px; color:#3b82f6;">
+                      애드센스에서 발급받은 <code>&lt;script async ...&gt;</code> 태그 전체를 붙여넣으세요.
+                    </p>
+                    <textarea id="google-adsense-script" placeholder="&lt;script async src=&quot;https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX&quot; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;" style="min-height:90px; font-family:'Courier New',monospace; font-size:11px;"></textarea>
+                    <div class="form-row" style="margin-top:8px;">
+                      <button id="save-adsense-script" class="btn btn-primary">스크립트 저장</button>
+                      <button id="delete-adsense-script" class="btn btn-danger">삭제</button>
+                    </div>
+                    <p id="adsense-script-msg" class="msg"></p>
+                  </div>
+
+                  <div style="border-top:1px dashed #93c5fd; padding-top:14px;">
+                    <label style="display:block; font-size:12px; font-weight:700; color:#1e40af; margin-bottom:6px;">
+                      ② 광고 단위 코드 (게시판 아래 표시)
+                    </label>
+                    <p style="margin:0 0 6px; font-size:11px; color:#3b82f6;">
+                      애드센스 "광고 단위 만들기"에서 발급받은 <code>&lt;ins class="adsbygoogle"&gt;</code> + <code>&lt;script&gt;</code> 코드 전체를 붙여넣으세요.
+                    </p>
+                    <textarea id="google-adsense-unit" placeholder="&lt;ins class=&quot;adsbygoogle&quot; style=&quot;display:block&quot; data-ad-client=&quot;ca-pub-XXXXXXXXXXXXXXXX&quot; data-ad-slot=&quot;1234567890&quot; data-ad-format=&quot;auto&quot; data-full-width-responsive=&quot;true&quot;&gt;&lt;/ins&gt;&#10;&lt;script&gt;(adsbygoogle = window.adsbygoogle || []).push({});&lt;/script&gt;" style="min-height:120px; font-family:'Courier New',monospace; font-size:11px;"></textarea>
+                    <div class="form-row" style="margin-top:8px;">
+                      <button id="save-adsense-unit" class="btn btn-primary">광고 코드 저장</button>
+                      <button id="delete-adsense-unit" class="btn btn-danger">삭제</button>
+                    </div>
+                    <p id="adsense-unit-msg" class="msg"></p>
+                  </div>
+
+                  <div style="background:#fef3c7; border:1px solid #f59e0b; border-radius:6px; padding:10px; font-size:11px; color:#92400e; line-height:1.6;">
+                    <b>💡 안내</b><br>
+                    • 애드센스 <b>사이트 승인 완료 후</b> 코드를 넣어야 광고가 표시됩니다.<br>
+                    • 자동 광고만 넣으면 위치 제어가 안 되므로, <b>광고 단위 코드를 함께</b> 넣는 것을 권장합니다.<br>
+                    • 코드 저장 후 메인페이지를 새로고침하면 반영됩니다.
+                  </div>
+                </div>
               </div>
             </div>
 
