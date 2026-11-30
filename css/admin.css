@@ -121,10 +121,12 @@ body { margin: 0; }
 .grade-도매회원 { background: #f59e0b; color: #fff; }
 .grade-VIP회원 { background: #a855f7; color: #fff; }
 
+/* ⭐ 등급 뱃지 (밴드 추가) */
 .target-badge { padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; }
 .target-all { background: #e5e7eb; color: #374151; }
 .target-wholesale { background: #f59e0b; color: #fff; }
 .target-vip { background: #a855f7; color: #fff; }
+.target-band { background: #22c55e; color: #fff; }
 
 .banner-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .banner-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }
