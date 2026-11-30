@@ -1,5 +1,5 @@
 // ============================================================
-// members.js — 회원 목록 / 상세 / 등급·상태 / 통관번호 / 쿠폰 발급
+// members.js — 회원 목록 / 상세 / 등급·상태 / 통관번호 / 쿠폰 발급 / 비밀번호 변경
 // 의존: utils.js (esc, formatKST), config.js
 // ============================================================
 
@@ -7,6 +7,18 @@ let allMembers = [];
 let filteredMembers = [];
 let memberPage = 1;
 const MEMBER_PER_PAGE = 10;
+
+// ⭐ 비밀번호 SHA-256 해시 (signup.html과 동일 로직)
+async function sha256(text) {
+  if (!window.crypto || !window.crypto.subtle) {
+    let h = 0;
+    for (let i = 0; i < text.length; i++) { h = ((h << 5) - h) + text.charCodeAt(i); h |= 0; }
+    return 'weak_' + Math.abs(h).toString(16) + '_' + text.length;
+  }
+  const data = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest('SHA-256', data);
+  return 'sha256$' + Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 async function loadMembers() {
   const listEl = document.getElementById('member-list');
@@ -158,7 +170,7 @@ function openCouponIssueModal(memberId) {
   };
 }
 
-// ============ 회원 상세 모달 ============
+// ============ 회원 상세 모달 (⭐ 비밀번호 변경 추가) ============
 function openMemberDetailModal(memberId) {
   const m = allMembers.find(x => String(x.id) === String(memberId));
   if (!m) return;
@@ -224,6 +236,24 @@ function openMemberDetailModal(memberId) {
             oninput="this.value=this.value.replace(/[^0-9]/g,'')">
         </label>
       </div>
+
+      <!-- ⭐ 비밀번호 변경 영역 -->
+      <div style="margin-top:14px; padding:14px; background:#f9fafb; border:1px dashed #d1d5db; border-radius:8px;">
+        <div style="font-size:13px; font-weight:700; color:#111827; margin-bottom:10px;"> 비밀번호 변경</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+          <label style="flex:1; min-width:180px; display:flex; flex-direction:column; gap:5px; font-size:11px; font-weight:700; color:#475569;">
+            새 비밀번호
+            <input id="member-new-password" type="password" placeholder="6자 이상 (비우면 유지)" autocomplete="new-password"
+              style="padding:9px 10px; border:1px solid #dce2e8; border-radius:6px; font-size:12px; color:#1f2937; background:#fff;">
+          </label>
+          <label style="flex:1; min-width:180px; display:flex; flex-direction:column; gap:5px; font-size:11px; font-weight:700; color:#475569;">
+            새 비밀번호 확인
+            <input id="member-confirm-password" type="password" placeholder="한 번 더 입력" autocomplete="new-password"
+              style="padding:9px 10px; border:1px solid #dce2e8; border-radius:6px; font-size:12px; color:#1f2937; background:#fff;">
+          </label>
+        </div>
+        <div style="font-size:11px; color:#9ca3af; margin-top:6px;">※ 비밀번호를 변경하지 않으려면 비워두세요.</div>
+      </div>
     </div>
     <div class="modal-actions">
       <button class="btn btn-primary" id="member-detail-save">관리 내용 저장</button>
@@ -243,8 +273,33 @@ function openMemberDetailModal(memberId) {
       return;
     }
 
+    // ⭐ 비밀번호 검증
+    const newPw = modal.querySelector('#member-new-password').value;
+    const confirmPw = modal.querySelector('#member-confirm-password').value;
+
+    if (newPw || confirmPw) {
+      if (newPw.length < 6) {
+        alert('❌ 비밀번호는 6자 이상이어야 합니다.');
+        return;
+      }
+      if (newPw !== confirmPw) {
+        alert('❌ 비밀번호와 비밀번호 확인이 일치하지 않습니다.');
+        return;
+      }
+    }
+
     const payload = { status: statusValue, grade: gradeValue };
     if (customsVal) payload.customs_number = customsVal;
+
+    // ⭐ 비밀번호 해시 후 payload에 추가
+    if (newPw) {
+      try {
+        payload.password = await sha256(newPw);
+      } catch {
+        alert('❌ 비밀번호 처리 중 오류가 발생했습니다.');
+        return;
+      }
+    }
 
     const btn = modal.querySelector('#member-detail-save');
     btn.disabled = true;
@@ -256,14 +311,17 @@ function openMemberDetailModal(memberId) {
 
     if (error) {
       if (/customs_number|column/i.test(error.message) && customsVal) {
-        const { error: e2 } = await db.from('members').update({ status: statusValue, grade: gradeValue }).eq('id', m.id);
+        // customs_number 컬럼이 없으면 비밀번호/상태/등급만 저장
+        const fallbackPayload = { status: statusValue, grade: gradeValue };
+        if (payload.password) fallbackPayload.password = payload.password;
+        const { error: e2 } = await db.from('members').update(fallbackPayload).eq('id', m.id);
         if (e2) { alert('저장 실패: ' + e2.message); return; }
-        alert('회원 상태/등급은 저장되었으나, 개인통관부호 컬럼이 members 테이블에 없습니다.\nSupabase에서 아래 SQL 실행 후 다시 시도하세요:\n\nALTER TABLE members ADD COLUMN IF NOT EXISTS customs_number text;');
+        alert('회원 상태/등급' + (payload.password ? '/비밀번호' : '') + '는 저장되었으나, 개인통관부호 컬럼이 members 테이블에 없습니다.\nSupabase에서 아래 SQL 실행 후 다시 시도하세요:\n\nALTER TABLE members ADD COLUMN IF NOT EXISTS customs_number text;');
       } else {
         alert('저장 실패: ' + error.message);
       }
     } else {
-      alert('회원 관리 정보가 저장되었습니다.');
+      alert('회원 관리 정보가 저장되었습니다.' + (newPw ? '\n(비밀번호 변경됨)' : ''));
       modal.remove();
       loadMembers();
     }
