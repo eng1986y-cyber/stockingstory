@@ -89,25 +89,25 @@
       .banner-dot { width: 8px; height: 8px; }
     }
 
-    /* ⭐ 게시판 중앙 정렬 수정 */
+    /* ⭐ 게시판 영역 강제 중앙 정렬 (오른쪽 쏠림 방지) */
     #board-section { 
-      max-width: 1400px; 
-      margin: 32px auto 0; 
-      padding: 0 16px; 
-      box-sizing: border-box; 
-      width: 100%; 
-      display: flex;          /* flex 추가 */
-      justify-content: center;/* 중앙 정렬 */
+      max-width: 1400px !important; 
+      margin: 32px auto 0 !important; 
+      padding: 0 16px !important; 
+      box-sizing: border-box !important; 
+      width: 100% !important; 
+      display: flex !important; 
+      justify-content: center !important; 
     }
     .board-grid { 
-      display: grid; 
-      grid-template-columns: 1fr 1fr; 
-      gap: 20px; 
-      width: 100%;            /* 너비 100% */
-      max-width: 1400px;      /* 최대 너비 지정 */
-      margin: 0 auto;         /* 중앙 정렬 */
+      display: grid !important; 
+      grid-template-columns: 1fr 1fr !important; 
+      gap: 20px !important; 
+      width: 100% !important; 
+      max-width: 1400px !important; 
+      margin: 0 auto !important; 
     }
-    .board-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; min-height: 320px; }
+    .board-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; min-height: 320px; width: 100% !important; }
     body.dark .board-card { background: #151515; border-color: #222; }
     .board-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #eee; gap: 8px; }
     body.dark .board-card-head { border-bottom-color: #222; }
@@ -156,16 +156,20 @@
     body.dark .board-detail-content { background: #0f0f0f; color: #d1d5db; }
     .board-detail-meta { font-size: 12px; color: #9ca3af; margin-bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
     
-    /* ⭐ 모바일에서 게시판 중앙 정렬 및 너비 고정 */
+    /* ⭐ 모바일에서 게시판 강제 중앙 정렬 및 너비 꽉 채우기 */
     @media (max-width: 768px) {
+      #board-section {
+        padding: 0 12px !important;
+        margin: 24px auto 0 !important;
+      }
       .board-grid { 
-        grid-template-columns: 1fr; 
-        width: 100%;
-        margin: 0 auto;
+        grid-template-columns: 1fr !important; 
+        width: 100% !important;
+        margin: 0 auto !important;
       }
       .board-card { 
         min-height: 240px; 
-        width: 100%;
+        width: 100% !important;
       }
     }
 
