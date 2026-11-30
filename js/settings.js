@@ -1,6 +1,6 @@
 // ============================================================
 // settings.js — 사이트 설정
-// 로고 / 홍보영상 / 배너 / 배경 / 푸터 / 계좌 / SNS / 배송비
+// 로고 / 홍보영상 / 배너 / 배경 / 푸터 / 계좌 / SNS / 배송비 / 구글 애드센스
 // 의존: utils.js (esc), common-storage.js (upload/delete),
 //       config.js (HERO_BG_KEY)
 // ============================================================
@@ -522,3 +522,104 @@ document.getElementById('save-shipping').onclick = async () => {
     m.textContent = '저장 완료!';
   }
 };
+
+// ============ ⭐ 구글 애드센스 ============
+let currentAdsenseScript = '';
+let currentAdsenseUnit = '';
+
+async function loadAdsenseSettings() {
+  try {
+    const { data } = await db.from('settings').select('key, value')
+      .in('key', ['google_adsense_script', 'google_adsense_unit']);
+    const map = {};
+    (data || []).forEach(r => { map[r.key] = r.value || ''; });
+    currentAdsenseScript = map.google_adsense_script || '';
+    currentAdsenseUnit = map.google_adsense_unit || '';
+    const scriptEl = document.getElementById('google-adsense-script');
+    const unitEl = document.getElementById('google-adsense-unit');
+    if (scriptEl) scriptEl.value = currentAdsenseScript;
+    if (unitEl) unitEl.value = currentAdsenseUnit;
+  } catch (e) {
+    console.warn('[settings] 애드센스 설정 로드 실패:', e);
+  }
+}
+
+// 자동 광고 스크립트 저장
+document.getElementById('save-adsense-script')?.addEventListener('click', async () => {
+  const m = document.getElementById('adsense-script-msg');
+  const val = document.getElementById('google-adsense-script').value.trim();
+  if (!val) {
+    m.className = 'msg error';
+    m.textContent = '스크립트를 입력하세요.';
+    return;
+  }
+  m.className = 'msg';
+  m.textContent = '저장 중...';
+  const { error } = await db.from('settings').upsert({ key: 'google_adsense_script', value: val });
+  if (error) {
+    m.className = 'msg error';
+    m.textContent = error.message;
+  } else {
+    m.className = 'msg success';
+    m.textContent = '저장 완료!';
+    currentAdsenseScript = val;
+    localStorage.removeItem('footer_cache');
+  }
+});
+
+// 자동 광고 스크립트 삭제
+document.getElementById('delete-adsense-script')?.addEventListener('click', async () => {
+  if (!confirm('자동 광고 스크립트를 삭제할까요?')) return;
+  const m = document.getElementById('adsense-script-msg');
+  const { error } = await db.from('settings').delete().eq('key', 'google_adsense_script');
+  if (error) {
+    m.className = 'msg error';
+    m.textContent = error.message;
+  } else {
+    document.getElementById('google-adsense-script').value = '';
+    currentAdsenseScript = '';
+    m.className = 'msg success';
+    m.textContent = '삭제 완료!';
+    localStorage.removeItem('footer_cache');
+  }
+});
+
+// 광고 단위 코드 저장
+document.getElementById('save-adsense-unit')?.addEventListener('click', async () => {
+  const m = document.getElementById('adsense-unit-msg');
+  const val = document.getElementById('google-adsense-unit').value.trim();
+  if (!val) {
+    m.className = 'msg error';
+    m.textContent = '광고 코드를 입력하세요.';
+    return;
+  }
+  m.className = 'msg';
+  m.textContent = '저장 중...';
+  const { error } = await db.from('settings').upsert({ key: 'google_adsense_unit', value: val });
+  if (error) {
+    m.className = 'msg error';
+    m.textContent = error.message;
+  } else {
+    m.className = 'msg success';
+    m.textContent = '저장 완료!';
+    currentAdsenseUnit = val;
+    localStorage.removeItem('footer_cache');
+  }
+});
+
+// 광고 단위 코드 삭제
+document.getElementById('delete-adsense-unit')?.addEventListener('click', async () => {
+  if (!confirm('광고 단위 코드를 삭제할까요?')) return;
+  const m = document.getElementById('adsense-unit-msg');
+  const { error } = await db.from('settings').delete().eq('key', 'google_adsense_unit');
+  if (error) {
+    m.className = 'msg error';
+    m.textContent = error.message;
+  } else {
+    document.getElementById('google-adsense-unit').value = '';
+    currentAdsenseUnit = '';
+    m.className = 'msg success';
+    m.textContent = '삭제 완료!';
+    localStorage.removeItem('footer_cache');
+  }
+});
