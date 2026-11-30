@@ -4,19 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>상품 상세 - Simple life' StockingStory</title>
-
-  <!-- ⭐ OG 태그 (SNS 공유용) - JS가 상품 로드 후 동적 업데이트 -->
-  <meta property="og:type" content="product">
-  <meta property="og:title" content="상품 상세 - Simple life' StockingStory">
-  <meta property="og:description" content="Simple life' StockingStory - 심플한 일상의 시작">
-  <meta property="og:image" content="">
-  <meta property="og:url" content="">
-  <meta property="og:site_name" content="Simple life' StockingStory">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="상품 상세 - Simple life' StockingStory">
-  <meta name="twitter:description" content="Simple life' StockingStory - 심플한 일상의 시작">
-  <meta name="twitter:image" content="">
-
   <link rel="stylesheet" href="style.css">
   <script src="common.js"></script>
   <style>
@@ -105,47 +92,6 @@
       return false;
     }
 
-    // ⭐ OG 태그 동적 업데이트
-    function updateOGTags(product) {
-      if (!product) return;
-      const siteName = "Simple life' StockingStory";
-
-      // 이미지 절대 URL 변환 (상대경로면 현재 origin 붙임)
-      let imageUrl = product.main_image || '';
-      if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
-        imageUrl = location.origin + (imageUrl.startsWith('/') ? '' : '/') + imageUrl;
-      }
-
-      const pageUrl = location.origin + location.pathname + location.search;
-      const title = `${product.name} - ${siteName}`;
-
-      // 가격 포맷
-      const priceText = product.price ? `${Number(product.price).toLocaleString()}원` : '';
-      const gradeLabel = product.target_grade === 'wholesale' ? '[도매전용] '
-                       : product.target_grade === 'vip' ? '[VIP전용] '
-                       : product.target_grade === 'band' ? '[밴드전용] '
-                       : '';
-      const description = `${gradeLabel}${priceText ? priceText + ' · ' : ''}${siteName}에서 만나보세요`;
-
-      // meta 태그 헬퍼
-      const setMeta = (selector, content) => {
-        const el = document.querySelector(selector);
-        if (el && content) el.setAttribute('content', content);
-      };
-
-      setMeta('meta[property="og:title"]', title);
-      setMeta('meta[property="og:description"]', description);
-      setMeta('meta[property="og:image"]', imageUrl);
-      setMeta('meta[property="og:url"]', pageUrl);
-      setMeta('meta[property="og:site_name"]', siteName);
-      setMeta('meta[name="twitter:title"]', title);
-      setMeta('meta[name="twitter:description"]', description);
-      setMeta('meta[name="twitter:image"]', imageUrl);
-
-      // 페이지 타이틀도 상품명으로
-      document.title = title;
-    }
-
     async function loadShippingFee() {
       const { data } = await db.from('settings').select('value').eq('key', 'shipping_fee').maybeSingle();
       globalShipping = data ? Number(data.value) || 0 : 0;
@@ -206,9 +152,6 @@
       if (error || !data) { detailEl.innerHTML = '<p>상품이 없습니다.</p>'; return; }
       currentProduct = data;
       MIN_QTY = Number(data.min_qty) || 1;
-
-      // ⭐ OG 태그 업데이트 (상품 로드 직후)
-      updateOGTags(data);
 
       const member = getMember();
       const memberGrade = member?.grade || '일반회원';
