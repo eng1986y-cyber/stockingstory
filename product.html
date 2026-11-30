@@ -52,7 +52,6 @@
   <main id="product-detail" style="color:#e5e7eb;">로딩중...</main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- [추가] 다음 우편번호 서비스 스크립트 -->
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
   <script>
     const db = supabase.createClient(
@@ -64,11 +63,13 @@
   <script>
     const params = new URLSearchParams(location.search);
     const id = params.get('id');
-    const TARGET_DISCOUNT = { 'all': 0, 'wholesale': 50, 'vip': 30 };
+    // ⭐ band 등급 추가
+    const TARGET_DISCOUNT = { 'all': 0, 'wholesale': 50, 'vip': 30, 'band': 0 };
     const TARGET_SHIPPING = {
       'all':       { method: '택배', feeType: 'setting' },
       'wholesale': { method: '해운', feeType: 'collect' },
       'vip':       { method: '택배', feeType: 'free' },
+      'band':      { method: '택배', feeType: 'setting' },
     };
     let MIN_QTY = 6, currentProduct = null, globalShipping = 0, selectedItems = [];
     let cachedAccount = { bank: '', number: '', holder: '' };
@@ -80,13 +81,14 @@
     function isNewProduct(p) { if (!p || !p.created_at) return false; const c = new Date(p.created_at).getTime(); return !isNaN(c) && (Date.now() - c) < 7*24*60*60*1000; }
     function shouldHidePrice(p) { return !isLoggedIn() && isNewProduct(p); }
 
-    // ⭐ [요청10] 등급별 구매 가능 여부
+    // ⭐ 밴드전용 등급 추가
     function canPurchase(memberGrade, targetGrade) {
       const g = memberGrade || '일반회원';
       const tg = targetGrade || 'all';
       if (tg === 'all') return g === '일반회원' || g === 'VIP회원';
       if (tg === 'wholesale') return g === '도매회원';
       if (tg === 'vip') return g === 'VIP회원';
+      if (tg === 'band') return true;
       return false;
     }
 
@@ -155,6 +157,7 @@
       const memberGrade = member?.grade || '일반회원';
       const targetGrade = data.target_grade || 'all';
 
+      // ⭐ 도매/VIP 접근 제어 (밴드는 누구나 접근)
       if (targetGrade === 'wholesale' && memberGrade !== '도매회원') {
         detailEl.innerHTML = `<div style="max-width:420px; margin:40px auto; text-align:center; background:#151515; border:1px solid #222; padding:32px 20px; border-radius:12px;">
           <div style="font-size:36px; margin-bottom:12px;">🔒</div>
@@ -187,9 +190,11 @@
       const sharedFooterImage = sharedImageMap.global_product_detail_footer_image || '';
       const detailImgs = (data.detail_images || []).map(url => `<div class="detail-image-wrap"><img src="${url}" alt="상세" loading="lazy"></div>`).join('');
 
+      // ⭐ 밴드 배송 라벨 추가
       let shippingLabel = '';
       if (pricing.targetGrade === 'wholesale') shippingLabel = `<span style="color:#f59e0b; font-weight:700;">배송: 해운 / 착불</span>`;
       else if (pricing.targetGrade === 'vip') shippingLabel = `<span style="color:#10b981; font-weight:700;">배송: 택배 / 무료</span>`;
+      else if (pricing.targetGrade === 'band') shippingLabel = pricing.shippingFee > 0 ? `<span style="color:#22c55e; font-weight:700;">🎵 밴드전용 · 배송비 ${won(pricing.shippingFee)}</span>` : `<span style="color:#10b981;">🎵 밴드전용 · 무료배송</span>`;
       else shippingLabel = pricing.shippingFee > 0 ? `<span style="color:#888;">배송비 ${won(pricing.shippingFee)}</span>` : `<span style="color:#10b981;">무료배송</span>`;
 
       const colors = data.colors || [], sizes = data.sizes || [], hemOptions = data.hem_option || [], otherOptions = data.other_option || [];
@@ -209,7 +214,11 @@
   </div>
 ` : '';
       const newBadge = isNew ? `<span style="display:inline-block; margin-left:8px; background:#e53935; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">NEW</span>` : '';
-      const gradeBadge = targetGrade === 'wholesale' ? `<span style="display:inline-block; margin-left:8px; background:#f59e0b; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">도매전용</span>` : targetGrade === 'vip' ? `<span style="display:inline-block; margin-left:8px; background:#a855f7; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">VIP전용</span>` : '';
+      // ⭐ 밴드 뱃지 추가
+      const gradeBadge = targetGrade === 'wholesale' ? `<span style="display:inline-block; margin-left:8px; background:#f59e0b; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">도매전용</span>`
+                        : targetGrade === 'vip' ? `<span style="display:inline-block; margin-left:8px; background:#a855f7; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">VIP전용</span>`
+                        : targetGrade === 'band' ? `<span style="display:inline-block; margin-left:8px; background:#22c55e; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">🎵 밴드전용</span>`
+                        : '';
 
       const discountInfo = hasDiscount ? `<div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:6px;"><span style="color:#9ca3af; text-decoration:line-through; font-size:14px;">${won(pricing.basePrice)}</span><span style="background:#ef4444; color:#fff; font-size:11px; font-weight:700; padding:2px 6px; border-radius:4px;">${pricing.discountRate}% 할인</span></div>` : '';
 
@@ -389,7 +398,6 @@
       const pricing = getPricing(p);
       const unitPrice = pricing.finalPrice;
 
-      // ⭐ [이슈4] 비로그인 장바구니 차단
       if (mode === 'cart') {
         if (!isLoggedIn()) {
           if (confirm('로그인 후 장바구니를 이용할 수 있습니다.\n지금 로그인하시겠어요?')) {
@@ -459,13 +467,12 @@
           ${coupons.map(c => { const label = c.type === 'percent' ? `${c.discount_value}% 할인` : `${Number(c.discount_value).toLocaleString()}원 할인`; return `<option value="${c.id}" data-type="${c.type}" data-value="${c.discount_value}">${label} (${c.code})</option>`; }).join('')}
         </select></div>`;
       }
-      
-      // [수정 6, 7번] 주소 검색 버튼 추가
+
       modal.innerHTML = `<div class="checkout-modal-box"><h2>주문 정보 입력</h2>
         <form id="checkout-form" class="checkout-form">
           <label style="${labelStyle}">주문자 이름 *</label><input name="customer_name" required value="${m?.name || ''}" style="${inputStyle}">
           <label style="${labelStyle}">연락처 *</label><input name="customer_phone" type="tel" required value="${m?.phone || ''}" style="${inputStyle}">
-          
+
           <div style="display:flex; gap:8px; align-items:flex-end;">
              <div style="flex:1;">
                 <label style="${labelStyle}">우편번호</label>
@@ -473,10 +480,10 @@
              </div>
              <button type="button" id="search-address-btn" style="padding:10px 12px; background:#e5e7eb; color:#111; border:0; border-radius:8px; cursor:pointer; font-weight:600; font-size:13px; white-space:nowrap; height:42px;">주소검색</button>
           </div>
-          
+
           <label style="${labelStyle}">주소 *</label><input name="address" required value="${m?.address || ''}" style="${inputStyle}" readonly>
           <label style="${labelStyle}">상세주소</label><input name="address_detail" value="${m?.address_detail || ''}" style="${inputStyle}">
-          
+
           <label style="${labelStyle}">입금자명 *</label><input name="depositor_name" required style="${inputStyle}">
           <label style="${labelStyle}">요청사항</label><textarea name="memo" style="${inputStyle} min-height:60px;"></textarea>
           ${couponSectionHtml}
@@ -495,42 +502,20 @@
       const closeModal = () => { document.body.style.overflow = prevOverflow; modal.remove(); };
       modal.querySelector('#close-modal').onclick = closeModal;
 
-      // [수정 6, 7번] 다음 우편번호 서비스 연동
       modal.querySelector('#search-address-btn').onclick = () => {
         new daum.Postcode({
           oncomplete: function(data) {
-            // 팝업에서 검색결과 항목을 클릭했을때 실행할 코드
-            let addr = ''; // 주소 변수
-            let extraAddr = ''; // 참고항목 변수
-
-            // 사용자가 선택한 주소 타입에 따라 해당 주소 값을 가져온다.
-            if (data.userSelectedType === 'R') { // 사용자가 도로명 주소를 선택했을 경우
-              addr = data.roadAddress;
-            } else { // 사용자가 지번 주소를 선택했을 경우(J)
-              addr = data.jibunAddress;
-            }
-
-            // 사용자가 선택한 주소가 도로명 타입일때 참고항목을 조합한다.
+            let addr = '';
+            let extraAddr = '';
+            if (data.userSelectedType === 'R') { addr = data.roadAddress; }
+            else { addr = data.jibunAddress; }
             if(data.userSelectedType === 'R'){
-              // 법정동명이 있을 경우 추가한다. (법정리는 제외)
-              // 법정동의 경우 마지막 문자가 "동/로/가"로 끝난다.
-              if(data.bname !== '' && /[동|로|가]$/g.test(data.bname)){
-                extraAddr += data.bname;
-              }
-              // 건물명이 있고, 공동주택일 경우 추가한다.
-              if(data.buildingName !== '' && data.apartment === 'Y'){
-                extraAddr += (extraAddr !== '' ? ', ' + data.buildingName : data.buildingName);
-              }
-              // 표시할 참고항목이 있을 경우, 괄호까지 추가한 최종 문자열을 만든다.
-              if(extraAddr !== ''){
-                extraAddr = ' (' + extraAddr + ')';
-              }
+              if(data.bname !== '' && /[동|로|가]$/g.test(data.bname)){ extraAddr += data.bname; }
+              if(data.buildingName !== '' && data.apartment === 'Y'){ extraAddr += (extraAddr !== '' ? ', ' + data.buildingName : data.buildingName); }
+              if(extraAddr !== ''){ extraAddr = ' (' + extraAddr + ')'; }
             }
-
-            // 우편번호와 주소 정보를 해당 필드에 넣는다.
             modal.querySelector('input[name="postcode"]').value = data.zonecode;
             modal.querySelector('input[name="address"]').value = addr + extraAddr;
-            // 커서를 상세주소 필드로 이동한다.
             modal.querySelector('input[name="address_detail"]').focus();
           }
         }).open();

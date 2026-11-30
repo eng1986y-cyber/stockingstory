@@ -1,4 +1,4 @@
-// ===== 공통 유틸 (개선판: 이슈 2·4·5·8 반영) =====
+// ===== 공통 유틸 (밴드전용 지원 통합) =====
 
 const _pathName = location.pathname.split('/').pop().replace('.html','') || 'index';
 const _isIndex = (_pathName === '' || _pathName === 'index');
@@ -15,7 +15,7 @@ const GRADE_SHIPPING = {
 };
 
 // ============================================================
-// ⭐ [추가] 카카오 우편번호(주소 검색) 연동
+// 카카오 우편번호(주소 검색) 연동
 // ============================================================
 function loadKakaoPostcode(cb) {
   if (window.kakao && window.kakao.Postcode) return cb();
@@ -42,7 +42,7 @@ function openAddressSearch(postcodeSelector, addressSelector, detailSelector) {
 }
 
 // ============================================================
-// ⭐ [이슈2] 다중 플랫폼 영상 임베드 URL 변환
+// 다중 플랫폼 영상 임베드 URL 변환
 // ============================================================
 function getVideoEmbedUrl(url) {
   if (!url) return '';
@@ -84,7 +84,7 @@ function getVideoEmbedUrl(url) {
 function getYouTubeEmbedUrl(url) { return getVideoEmbedUrl(url); }
 
 // ============================================================
-// ⭐ [이슈8] 공통 캐시 + 세션 1회 조회
+// 공통 캐시 + 세션 1회 조회
 // ============================================================
 const _cache = new Map();
 function cachedGet(key, ttl, fetcher) {
@@ -98,7 +98,7 @@ function cachedGet(key, ttl, fetcher) {
 }
 function invalidateCache(key) { _cache.delete(key); }
 
-// ⭐ [이슈4] 사용자별 장바구니 키
+// ⭐ 사용자별 장바구니 키
 function getCartKey() {
   const m = getLoggedMember();
   return m?.id ? `cart_${m.id}` : 'cart_guest';
@@ -133,6 +133,7 @@ function addToCartWithAuth(item) {
   return { ok: true, cart };
 }
 
+// ⭐ [수정] 밴드전용 등급 지원
 function canAccessWholesale(memberGrade) { return memberGrade === '도매회원'; }
 function canAccessVip(memberGrade) { return memberGrade === 'VIP회원'; }
 function canPurchaseProduct(memberGrade, targetGrade) {
@@ -140,6 +141,7 @@ function canPurchaseProduct(memberGrade, targetGrade) {
   const tg = targetGrade || 'all';
   if (tg === 'wholesale') return g === '도매회원';
   if (tg === 'vip') return g === 'VIP회원';
+  if (tg === 'band') return true; // ⭐ 밴드전용: 로그인 여부/등급 무관하게 구매 가능
   return g === '일반회원' || g === 'VIP회원';
 }
 function getMemberGrade() {
@@ -162,7 +164,7 @@ function isLoggedInMember() {
 }
 
 // ============================================================
-// ⭐ [이슈8] Supabase 클라이언트 싱글톤
+// Supabase 클라이언트 싱글톤
 // ============================================================
 function getSupabaseClient() {
   if (typeof supabase === 'undefined') return null;
@@ -178,7 +180,7 @@ function getSupabaseClient() {
 }
 
 // ============================================================
-// ⭐ [이슈4] 서버 장바구니 동기화
+// 서버 장바구니 동기화
 // ============================================================
 function mapServerCartRow(row) {
   return {
@@ -211,7 +213,11 @@ async function syncCartFromServer() {
     saveLocalCart(mapped);
     if (typeof updateBottomNavBadge === 'function') updateBottomNavBadge();
     if (typeof renderHeader === 'function' && document.getElementById('app-header')) {
-      const mapPath = { 'index':'home','login':'login','signup':'signup','cart':'cart','orders':'orders','product':'product','mypage':'mypage','myorders':'myorders','wholesale':'wholesale','vip':'vip','products':'products' };
+      const mapPath = {
+        'index':'home','login':'login','signup':'signup','cart':'cart','orders':'orders',
+        'product':'product','mypage':'mypage','myorders':'myorders',
+        'wholesale':'wholesale','vip':'vip','products':'products','products-band':'products-band'
+      };
       renderHeader(mapPath[_pathName] || 'home');
     }
   } catch (e) { console.warn('장바구니 서버 로드 오류:', e); }
@@ -306,10 +312,8 @@ function getOrCreateSessionId() {
   } catch { return 'sid_anon_' + Math.random().toString(36).slice(2, 10); }
 }
 
-// ⭐ [수정] 방문자 기록 함수(recordVisit)는 visitor-tracker.js 로 이관되었으므로 삭제합니다.
-
 // ============================================================
-// ⭐ 스타일 (모바일 채널톡 노출 포함)
+// 스타일
 // ============================================================
 (function() {
   const style = document.createElement('style');
@@ -368,7 +372,6 @@ function getOrCreateSessionId() {
     .header-search-result .hsr-price { font-size:13px; font-weight:700; color:#e53935; white-space:nowrap; }
     .header-search-message { padding:18px 14px; text-align:center; font-size:13px; color:#888; }
 
-    /* ===== 모바일 헤더: 상품 검색창을 상단에 항상 노출 ===== */
     @media (max-width:768px) {
       .header-toolbar { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
       .header-product-search {
@@ -446,7 +449,9 @@ function getOrCreateSessionId() {
     #mobile-bottom-nav.nav-count-7 .bottom-nav-item { padding:0 1px; gap:2px; }
     #mobile-bottom-nav.nav-count-7 .bottom-nav-item .nav-icon { width:16px; height:16px; }
     #mobile-bottom-nav.nav-count-7 .bottom-nav-item > span { font-size:8px; }
-
+    #mobile-bottom-nav.nav-count-8 .bottom-nav-item { padding:0 1px; gap:2px; }
+    #mobile-bottom-nav.nav-count-8 .bottom-nav-item .nav-icon { width:15px; height:15px; }
+    #mobile-bottom-nav.nav-count-8 .bottom-nav-item > span { font-size:7px; }
   `;
   document.head.appendChild(style);
 })();
@@ -513,17 +518,17 @@ function renderFooter() {
   }
   _footerRenderCount = 0;
   wrap.style.display = 'block';
-  
+
   const items = [];
   if (phone) items.push(`<span class="footer-item">연락처: ${phone}</span>`);
   if (email) items.push(`<span class="footer-item">이메일: ${email}</span>`);
   if (business) items.push(`<span class="footer-item">사업자번호: ${business}</span>`);
-  
+
   const snsLinks = [];
   if (instagram) snsLinks.push(`<a href="${instagram}" target="_blank" rel="noopener noreferrer" class="footer-sns-btn" style="width:auto; padding:0 12px; border-radius:20px; font-size:12px;">인스타그램</a>`);
   if (blog) snsLinks.push(`<a href="${blog}" target="_blank" rel="noopener noreferrer" class="footer-sns-btn" style="width:auto; padding:0 12px; border-radius:20px; font-size:12px;">블로그</a>`);
   if (band) snsLinks.push(`<a href="${band}" target="_blank" rel="noopener noreferrer" class="footer-sns-btn" style="width:auto; padding:0 12px; border-radius:20px; font-size:12px;">밴드</a>`);
-  
+
   snsLinks.push(`<button type="button" class="footer-channel-btn" style="width:auto; padding:0 12px; border-radius:20px; font-size:12px;" onclick="if(window.ChannelIO) window.ChannelIO('showMessenger')">채널톡 문의</button>`);
 
   wrap.innerHTML = `
@@ -598,6 +603,7 @@ function bindHeaderProductSearch() {
         const tg = p.target_grade || 'all';
         const badge = tg === 'wholesale' ? ' <span style="background:#f59e0b;color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;">도매</span>'
                    : tg === 'vip' ? ' <span style="background:#a855f7;color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;">VIP</span>'
+                   : tg === 'band' ? ' <span style="background:#22c55e;color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;">BAND</span>'
                    : '';
         return `
           <a class="header-search-result" role="option" href="product.html?id=${id}">
@@ -619,10 +625,12 @@ function bindHeaderProductSearch() {
   input.addEventListener('focus', () => { if (popup.innerHTML.trim()) popup.classList.add('open'); });
 }
 
+// ⭐ 하단 네비게이션 (밴드 메뉴 추가)
 function buildBottomNav(current, isMember, svgIcons, memberGrade) {
   const commonTabs = `
     <a href="index.html" data-nav="home" class="bottom-nav-item ${current === 'home' ? 'active' : ''}">${svgIcons.home}<span>홈</span></a>
     <a href="products.html" data-nav="products" class="bottom-nav-item ${current === 'products' ? 'active' : ''}">${svgIcons.products}<span>전체상품</span></a>
+    <a href="products-band.html" data-nav="products-band" class="bottom-nav-item ${current === 'products-band' ? 'active' : ''}">${svgIcons.band}<span>밴드전용</span></a>
     <a href="cart.html" data-nav="cart" class="bottom-nav-item ${current === 'cart' ? 'active' : ''}">${svgIcons.cart}<span id="bottom-cart-badge" class="cart-badge" style="display:none;">0</span><span>장바구니</span></a>
     <a href="orders.html" data-nav="orders" class="bottom-nav-item ${current === 'orders' ? 'active' : ''}">${svgIcons.orders}<span>주문조회</span></a>
   `;
@@ -638,7 +646,7 @@ function buildBottomNav(current, isMember, svgIcons, memberGrade) {
     : `<a href="login.html" data-nav="login" class="bottom-nav-item ${current === 'login' ? 'active' : ''}">${svgIcons.login}<span>로그인</span></a>
        <a href="signup.html" data-nav="signup" class="bottom-nav-item ${current === 'signup' ? 'active' : ''}">${svgIcons.signup}<span>회원가입</span></a>`;
   const gradeCount = (gradeTabs.match(/<a /g) || []).length;
-  const count = 4 + gradeCount + (isMember ? 3 : 2);
+  const count = 5 + gradeCount + (isMember ? 3 : 2);
   return { html: commonTabs + gradeTabs + memberTabs, count };
 }
 function updateBottomNavBadge() {
@@ -682,6 +690,7 @@ function renderHeader(current) {
   const m = getLoggedMember();
   const isMember = !!(m && m.id);
   const memberGrade = m?.grade || '일반회원';
+  // ⭐ band 아이콘 추가
   const svgIcons = {
     home: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
     products: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
@@ -693,7 +702,8 @@ function renderHeader(current) {
     login: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>`,
     signup: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>`,
     wholesale: `<svg class="nav-icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`,
-    vip: `<svg class="nav-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`
+    vip: `<svg class="nav-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    band: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M17 2H7a5 5 0 0 0-5 5v10a5 5 0 0 0 5 5h10a5 5 0 0 0 5-5V7a5 5 0 0 0-5-5z"/><path d="M8 9h8M8 13h6M8 17h4"/></svg>`
   };
   const { html: navHtml, count } = buildBottomNav(current, isMember, svgIcons, memberGrade);
   bottomNav.className = `nav-count-${count}`;
@@ -759,6 +769,7 @@ function renderHeader(current) {
           </form>
           <nav class="header-nav-wrap" aria-label="회원 메뉴">
             <a href="products.html" data-nav="products" style="${btnStyle(current === 'products')}">전체상품</a>
+            <a href="products-band.html" data-nav="products-band" style="${btnStyle(current === 'products-band')}">🎵 밴드전용</a>
             <a href="cart.html" data-nav="cart" style="${btnStyle(current === 'cart')}">장바구니 <span id="cart-count" style="margin-left:4px;">0</span></a>
             <a href="orders.html" data-nav="orders" style="${btnStyle(current === 'orders')}">주문조회</a>
             ${userBtns}
@@ -826,7 +837,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (isLoggedInMember()) tasks.push(syncCartFromServer().catch(()=>{}));
   await Promise.allSettled(tasks);
 
-  const map = { 'index':'home','login':'login','signup':'signup','cart':'cart','orders':'orders','product':'product','mypage':'mypage','myorders':'myorders','wholesale':'wholesale','vip':'vip','products':'products' };
+  const map = {
+    'index':'home','login':'login','signup':'signup','cart':'cart','orders':'orders',
+    'product':'product','mypage':'mypage','myorders':'myorders',
+    'wholesale':'wholesale','vip':'vip','products':'products','products-band':'products-band'
+  };
   const current = map[_pathName] || 'home';
   if (document.getElementById('app-header')) renderHeader(current);
 
@@ -837,7 +852,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 // ============================================================
-// 채널톡 부트 (모바일에서도 정상 노출)
+// 채널톡 부트
 // ============================================================
 (function() {
   var w = window;

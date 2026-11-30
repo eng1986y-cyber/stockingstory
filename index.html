@@ -270,7 +270,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <!-- ⭐ 수정: Supabase 클라이언트를 window.supabaseClient, window.db 둘 다 노출 -->
   <script>
     (function () {
       const _client = supabase.createClient(
@@ -284,10 +283,8 @@
     const db = window.supabaseClient;
   </script>
 
-  <!-- ⭐ 수정: visitor-tracker.js → js/visitor-stats.js -->
   <script src="js/visitor-stats.js"></script>
 
-  <!-- ⭐ 수정: 방문 기록 명시적 호출 -->
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       if (typeof window.recordVisit === 'function') {
@@ -313,8 +310,12 @@
     function isNewProduct(p) { if (!p || !p.created_at) return false; const c = new Date(p.created_at).getTime(); return !isNaN(c) && (Date.now() - c) < 7*24*60*60*1000; }
     function shouldHidePrice(p) { return !isLoggedIn() && isNewProduct(p); }
 
+    // ⭐ 메인 페이지: 도매/밴드 상품 제외
     function filterProductsByGrade(products) {
-      const publicProducts = (products || []).filter(p => (p.target_grade || 'all') !== 'wholesale');
+      const publicProducts = (products || []).filter(p => {
+        const tg = p.target_grade || 'all';
+        return tg !== 'wholesale' && tg !== 'band';
+      });
       if (!isLoggedIn()) return publicProducts.filter(p => (p.target_grade || 'all') === 'all');
       const grade = getMemberGrade();
       return publicProducts.filter(p => {

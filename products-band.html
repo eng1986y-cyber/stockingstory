@@ -10,91 +10,35 @@
     @import url('https://fonts.cdnfonts.com/css/bahnschrift');
     body { font-family: 'Bahnschrift Light', 'Bahnschrift', -apple-system, sans-serif; }
 
-    #band-products-wrap {
-      max-width: 1400px; margin: 0 auto; padding: 24px 16px 80px; box-sizing: border-box;
-    }
-    .bp-head {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 0 4px;
-    }
-    .bp-head h1 {
-      font-size: 22px; font-weight: 800; color: #fff; margin: 0;
-      display: flex; align-items: center; gap: 10px;
-    }
-    .bp-head h1 .band-icon {
-      display: inline-flex; align-items: center; justify-content: center;
-      background: #22c55e; color: #fff; font-size: 12px; font-weight: 800;
-      padding: 4px 10px; border-radius: 6px; letter-spacing: .5px;
-    }
+    #band-products-wrap { max-width: 1400px; margin: 0 auto; padding: 24px 16px 80px; box-sizing: border-box; }
+    .bp-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 0 4px; }
+    .bp-head h1 { font-size: 22px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .bp-head h1 .band-icon { display: inline-flex; align-items: center; justify-content: center; background: #22c55e; color: #fff; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 6px; letter-spacing: .5px; }
     .bp-head h1 .count { font-size: 13px; color: #fff; font-weight: 500; }
     .bp-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .bp-toolbar select {
-      padding: 9px 14px; border: 1px solid #e5e7eb; border-radius: 8px;
-      font-size: 13px; font-family: inherit; background: #fff; color: #111827;
-      box-sizing: border-box; height: 40px; min-width: 120px;
-    }
-    .bp-notice {
-      background: #f0fdf4; border: 1px solid #86efac; color: #166534;
-      padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
-      margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
-    }
+    .bp-toolbar select { padding: 9px 14px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; color: #111827; box-sizing: border-box; height: 40px; min-width: 120px; }
+    body.dark .bp-toolbar select { background: #171717; color: #e5e7eb; border-color: #333; }
+    .bp-notice { background: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
     body.dark .bp-notice { background: #052e16; border-color: #166534; color: #86efac; }
 
-    #band-products-list {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 16px; width: 100%;
-    }
-    @media (max-width: 1200px) {
-      #band-products-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
-    @media (max-width: 768px) {
-      #band-products-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
-    }
-    #band-products-list .card {
-      min-width: 0; display: block; box-sizing: border-box;
-      text-decoration: none; color: inherit; position: relative;
-    }
-    #band-products-list .card .thumb {
-      width: 100%; padding-bottom: 100%; position: relative; overflow: hidden;
-      border-radius: 10px; background-color: #f0f0f0;
-      background-size: cover; background-position: center;
-    }
+    #band-products-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; width: 100%; }
+    @media (max-width: 1200px) { #band-products-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 768px) { #band-products-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; } }
+    #band-products-list .card { min-width: 0; display: block; box-sizing: border-box; text-decoration: none; color: inherit; position: relative; }
+    #band-products-list .card .thumb { width: 100%; padding-bottom: 100%; position: relative; overflow: hidden; border-radius: 10px; background-color: #f0f0f0; background-size: cover; background-position: center; }
     #band-products-list .card .card-info { padding: 10px 4px; min-width: 0; }
-    #band-products-list .card .name {
-      font-size: 14px; font-weight: 500; color: #fff;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    #band-products-list .card .price {
-      color: #e53935; font-weight: 700; font-size: 15px; margin-top: 4px;
-    }
-    #band-products-list .card .grade-badge {
-      position: absolute; top: 8px; right: 8px;
-      background: #22c55e; color: #fff; font-size: 10px; font-weight: 700;
-      padding: 2px 6px; border-radius: 3px; z-index: 2;
-    }
-    #band-products-list .card .new-badge {
-      position: absolute; top: 8px; left: 8px; background: #e53935; color: #fff;
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; z-index: 2;
-    }
+    #band-products-list .card .name { font-size: 14px; font-weight: 500; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #band-products-list .card .price { color: #e53935; font-weight: 700; font-size: 15px; margin-top: 4px; }
+    #band-products-list .card .price.locked { color: #1976d2; font-size: 12px; font-weight: 600; }
+    #band-products-list .card .grade-badge { position: absolute; top: 8px; right: 8px; background: #22c55e; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; z-index: 2; }
+    #band-products-list .card .new-badge { position: absolute; top: 8px; left: 8px; background: #e53935; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; z-index: 2; }
 
-    #bp-pagination {
-      display: flex; justify-content: center; align-items: center;
-      gap: 6px; margin-top: 28px; flex-wrap: wrap; min-height: 44px;
-    }
-    #bp-pagination button {
-      min-width: 36px; height: 36px; padding: 0 12px;
-      border: 1px solid #e5e7eb; background: #fff; color: #374151;
-      border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
-      font-family: inherit;
-    }
+    #bp-pagination { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 28px; flex-wrap: wrap; min-height: 44px; }
+    #bp-pagination button { min-width: 36px; height: 36px; padding: 0 12px; border: 1px solid #e5e7eb; background: #fff; color: #374151; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit; }
     #bp-pagination button.active { background: #16a34a; color: #fff; border-color: #16a34a; }
     #bp-pagination button:disabled { opacity: .4; cursor: not-allowed; }
 
-    .bp-empty {
-      grid-column: 1/-1; text-align: center; padding: 60px 20px;
-      color: #9ca3af; font-size: 14px;
-    }
+    .bp-empty { grid-column: 1/-1; text-align: center; padding: 60px 20px; color: #9ca3af; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -161,7 +105,7 @@
     }
     function shouldHidePrice(p) { return !isLoggedIn() && isNewProduct(p); }
 
-    // ⭐ 밴드전용 페이지: target_grade === 'band' 상품만 노출 (로그인 여부 무관)
+    // ⭐ 밴드전용 페이지: target_grade === 'band' 상품만 노출
     function filterBandProducts(products) {
       return (products || []).filter(p => (p.target_grade || 'all') === 'band');
     }

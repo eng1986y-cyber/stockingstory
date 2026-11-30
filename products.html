@@ -9,92 +9,35 @@
   <style>
     @import url('https://fonts.cdnfonts.com/css/bahnschrift');
     body { font-family: 'Bahnschrift Light', 'Bahnschrift', -apple-system, sans-serif; }
-    #all-products-wrap {
-      max-width: 1400px; margin: 0 auto; padding: 24px 16px 80px; box-sizing: border-box;
-    }
-    .ap-head {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 0 4px;
-    }
-    .ap-head h1 {
-      font-size: 22px; font-weight: 800; color: #fff; margin: 0;
-      display: flex; align-items: center; gap: 10px;
-    }
-    .ap-head h1 .count {
-      font-size: 13px; color: #fff; font-weight: 500;
-    }
-    .ap-toolbar {
-      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
-    }
-    .ap-toolbar input,
-    .ap-toolbar select {
-      padding: 9px 14px; border: 1px solid #e5e7eb; border-radius: 8px;
-      font-size: 13px; font-family: inherit; background: #fff; color: #111827;
-      box-sizing: border-box; height: 40px;
-    }
+    #all-products-wrap { max-width: 1400px; margin: 0 auto; padding: 24px 16px 80px; box-sizing: border-box; }
+    .ap-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 0 4px; }
+    .ap-head h1 { font-size: 22px; font-weight: 800; color: #fff; margin: 0; display: flex; align-items: center; gap: 10px; }
+    .ap-head h1 .count { font-size: 13px; color: #fff; font-weight: 500; }
+    .ap-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .ap-toolbar input, .ap-toolbar select { padding: 9px 14px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 13px; font-family: inherit; background: #fff; color: #111827; box-sizing: border-box; height: 40px; }
     .ap-toolbar input { min-width: 220px; }
     .ap-toolbar select { min-width: 120px; }
 
-    #all-products-list {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 16px;
-      width: 100%;
-    }
-    @media (max-width: 1200px) {
-      #all-products-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
-    @media (max-width: 768px) {
-      #all-products-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
-    }
-    #all-products-list .card {
-      min-width: 0; display: block; box-sizing: border-box;
-      text-decoration: none; color: inherit; position: relative;
-    }
-    #all-products-list .card .thumb {
-      width: 100%; padding-bottom: 100%; position: relative; overflow: hidden;
-      border-radius: 10px; background-color: #f0f0f0;
-      background-size: cover; background-position: center;
-    }
+    #all-products-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; width: 100%; }
+    @media (max-width: 1200px) { #all-products-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 768px) { #all-products-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; } }
+    #all-products-list .card { min-width: 0; display: block; box-sizing: border-box; text-decoration: none; color: inherit; position: relative; }
+    #all-products-list .card .thumb { width: 100%; padding-bottom: 100%; position: relative; overflow: hidden; border-radius: 10px; background-color: #f0f0f0; background-size: cover; background-position: center; }
     #all-products-list .card .card-info { padding: 10px 4px; min-width: 0; }
-    #all-products-list .card .name {
-      font-size: 14px; font-weight: 500; color: #fff;
-      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    }
-    #all-products-list .card .price {
-      color: #e53935; font-weight: 700; font-size: 15px; margin-top: 4px;
-    }
-    #all-products-list .card .price.locked {
-      color: #1976d2; font-size: 12px; font-weight: 600;
-    }
-    #all-products-list .card .grade-badge {
-      position: absolute; top: 8px; right: 8px; color: #fff;
-      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; z-index: 2;
-    }
+    #all-products-list .card .name { font-size: 14px; font-weight: 500; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #all-products-list .card .price { color: #e53935; font-weight: 700; font-size: 15px; margin-top: 4px; }
+    #all-products-list .card .price.locked { color: #1976d2; font-size: 12px; font-weight: 600; }
+    #all-products-list .card .grade-badge { position: absolute; top: 8px; right: 8px; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; z-index: 2; }
     #all-products-list .card .grade-badge.wholesale { background: #f59e0b; }
     #all-products-list .card .grade-badge.vip { background: #a855f7; }
-    #all-products-list .card .new-badge {
-      position: absolute; top: 8px; left: 8px; background: #e53935; color: #fff;
-      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; z-index: 2;
-    }
+    #all-products-list .card .new-badge { position: absolute; top: 8px; left: 8px; background: #e53935; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; z-index: 2; }
 
-    #ap-pagination {
-      display: flex; justify-content: center; align-items: center;
-      gap: 6px; margin-top: 28px; flex-wrap: wrap; min-height: 44px;
-    }
-    #ap-pagination button {
-      min-width: 36px; height: 36px; padding: 0 12px;
-      border: 1px solid #e5e7eb; background: #fff; color: #374151;
-      border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
-      font-family: inherit;
-    }
+    #ap-pagination { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 28px; flex-wrap: wrap; min-height: 44px; }
+    #ap-pagination button { min-width: 36px; height: 36px; padding: 0 12px; border: 1px solid #e5e7eb; background: #fff; color: #374151; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit; }
     #ap-pagination button.active { background: #111827; color: #fff; border-color: #111827; }
     #ap-pagination button:disabled { opacity: .4; cursor: not-allowed; }
 
-    .ap-empty {
-      grid-column: 1/-1; text-align: center; padding: 60px 20px;
-      color: #9ca3af; font-size: 14px;
-    }
+    .ap-empty { grid-column: 1/-1; text-align: center; padding: 60px 20px; color: #9ca3af; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -148,8 +91,12 @@
     }
     function shouldHidePrice(p) { return !isLoggedIn() && isNewProduct(p); }
 
+    // ⭐ 전체상품: 도매/밴드 상품 제외 (밴드는 별도 페이지)
     function filterByGrade(products) {
-      const publicProducts = (products || []).filter(p => (p.target_grade || 'all') !== 'wholesale');
+      const publicProducts = (products || []).filter(p => {
+        const tg = p.target_grade || 'all';
+        return tg !== 'wholesale' && tg !== 'band';
+      });
       if (!isLoggedIn()) return publicProducts.filter(p => (p.target_grade || 'all') === 'all');
       const grade = getMemberGrade();
       return publicProducts.filter(p => {
@@ -174,8 +121,6 @@
 
     function applyFilter() {
       const sort = document.getElementById('ap-sort').value;
-
-      // 검색창과 카테고리 선택 제거: 전체 상품을 정렬만 합니다.
       filtered = [...allProducts];
 
       if (sort === 'price_asc') filtered.sort((a,b) => Number(a.price||0) - Number(b.price||0));
