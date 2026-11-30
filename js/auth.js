@@ -46,7 +46,9 @@ document.querySelectorAll('.admin-tabbar .nav-item').forEach(btn => {
       Promise.all([
         loadLogo(), loadFooter(), loadBanner(), loadHeroBg(),
         loadShippingSetting(), loadSnsLinks(), loadPromoVideo(),
-        loadSignupCouponSetting(), loadAccountSetting()
+        loadSignupCouponSetting(), loadAccountSetting(),
+        // ⭐ 구글 애드센스 설정 로드 추가
+        typeof loadAdsenseSettings === 'function' ? loadAdsenseSettings() : Promise.resolve()
       ]).finally(() => {
         document.getElementById('settings-loading').style.display = 'none';
         document.getElementById('settings-content').style.display = '';
