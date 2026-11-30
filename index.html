@@ -89,8 +89,24 @@
       .banner-dot { width: 8px; height: 8px; }
     }
 
-    #board-section { max-width: 1400px; margin: 32px auto 0; padding: 0 16px; box-sizing: border-box; width: 100%; }
-    .board-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    /* ⭐ 게시판 중앙 정렬 수정 */
+    #board-section { 
+      max-width: 1400px; 
+      margin: 32px auto 0; 
+      padding: 0 16px; 
+      box-sizing: border-box; 
+      width: 100%; 
+      display: flex;          /* flex 추가 */
+      justify-content: center;/* 중앙 정렬 */
+    }
+    .board-grid { 
+      display: grid; 
+      grid-template-columns: 1fr 1fr; 
+      gap: 20px; 
+      width: 100%;            /* 너비 100% */
+      max-width: 1400px;      /* 최대 너비 지정 */
+      margin: 0 auto;         /* 중앙 정렬 */
+    }
     .board-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; min-height: 320px; }
     body.dark .board-card { background: #151515; border-color: #222; }
     .board-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #eee; gap: 8px; }
@@ -139,9 +155,18 @@
     .board-detail-content { font-size: 14px; line-height: 1.7; color: #374151; white-space: pre-wrap; word-break: break-word; padding: 12px; background: #f9fafb; border-radius: 8px; min-height: 100px; margin-bottom: 12px; }
     body.dark .board-detail-content { background: #0f0f0f; color: #d1d5db; }
     .board-detail-meta { font-size: 12px; color: #9ca3af; margin-bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    
+    /* ⭐ 모바일에서 게시판 중앙 정렬 및 너비 고정 */
     @media (max-width: 768px) {
-      .board-grid { grid-template-columns: 1fr; }
-      .board-card { min-height: 240px; }
+      .board-grid { 
+        grid-template-columns: 1fr; 
+        width: 100%;
+        margin: 0 auto;
+      }
+      .board-card { 
+        min-height: 240px; 
+        width: 100%;
+      }
     }
 
     .captcha-section { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin-top: 4px; }
