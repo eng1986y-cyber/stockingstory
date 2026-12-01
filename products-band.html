@@ -152,7 +152,7 @@
         const gradeBadge = '<span class="grade-badge">BAND</span>';
         const hidePrice = shouldHidePrice(p);
         const priceHtml = hidePrice
-          ? '<div class="price locked">🔒 로그인 후 가격 확인</div>'
+          ? '<div class="price locked">로그인 후 가격 확인</div>'
           : `<div class="price">${won(p.price)}</div>`;
         return `
           <a class="card" href="product.html?id=${encodeURIComponent(p.id)}">
