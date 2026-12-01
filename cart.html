@@ -58,19 +58,23 @@
     let cachedAccount = { bank: '', number: '', holder: '' };
     const won = n => '₩ ' + Number(n || 0).toLocaleString();
 
-    const TARGET_DISCOUNT = { 'all': 0, 'wholesale': 50, 'vip': 30 };
+    // ⭐ 'band' 추가
+    const TARGET_DISCOUNT = { 'all': 0, 'wholesale': 50, 'vip': 30, 'band': 0 };
     const TARGET_SHIPPING = {
       'all':       { method: '택배', feeType: 'setting' },
       'wholesale': { method: '해운', feeType: 'collect' },
       'vip':       { method: '택배', feeType: 'free' },
+      'band':      { method: '택배', feeType: 'setting' },
     };
 
+    // ⭐ band 등급 처리 추가
     function canPurchase(memberGrade, targetGrade) {
       const g = memberGrade || '일반회원';
       const tg = targetGrade || 'all';
       if (tg === 'all') return g === '일반회원' || g === 'VIP회원';
       if (tg === 'wholesale') return g === '도매회원';
       if (tg === 'vip') return g === 'VIP회원';
+      if (tg === 'band') return true; // 밴드전용: 누구나 구매 가능
       return false;
     }
 
@@ -83,7 +87,6 @@
     function getMember() { try { return JSON.parse(localStorage.getItem('member') || 'null'); } catch { return null; } }
     function isLoggedInMember() { const m = getMember(); return !!(m && m.id); }
 
-    // 주문 직전 서버의 최신 회원정보를 가져옵니다. 로컬 캐시의 오래된 통관번호를 사용하지 않습니다.
     async function getFreshMemberInfo() {
       const localMember = getMember();
       if (!localMember?.id) return localMember || {};
@@ -157,6 +160,8 @@
           ? `<span style="background:#f59e0b; color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:3px; margin-left:4px;">도매전용</span>`
           : pricing.targetGrade === 'vip'
           ? `<span style="background:#a855f7; color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:3px; margin-left:4px;">VIP전용</span>`
+          : pricing.targetGrade === 'band'
+          ? `<span style="background:#22c55e; color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:3px; margin-left:4px;">밴드전용</span>`
           : '';
         return `
           <div style="background:#151515; border:1px solid ${checked ? '#10b981' : '#222'}; padding:14px; border-radius:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
@@ -229,7 +234,7 @@
       let shortMsgHtml = '';
       if (shortGroups.length > 0) {
         shortMsgHtml = shortGroups.map(g => {
-          const label = g.targetGrade === 'wholesale' ? '도매상품' : g.targetGrade === 'vip' ? 'VIP상품' : '일반상품';
+          const label = g.targetGrade === 'wholesale' ? '도매상품' : g.targetGrade === 'vip' ? 'VIP상품' : g.targetGrade === 'band' ? '밴드전용상품' : '일반상품';
           return `<div style="color:#f59e0b; font-size:12px;">· ${label}: 최소 ${g.need}개 필요 (현재 ${g.have}개)</div>`;
         }).join('');
       }
@@ -316,7 +321,7 @@
         if (purchaseBlocked) { alert('현재 회원 등급에서 구매할 수 없는 상품이 포함되어 있습니다.\n상품 구성을 다시 확인해주세요.'); return; }
         if (!canOrder) {
           const detail = shortGroups.map(g => {
-            const label = g.targetGrade === 'wholesale' ? '도매상품' : g.targetGrade === 'vip' ? 'VIP상품' : '일반상품';
+            const label = g.targetGrade === 'wholesale' ? '도매상품' : g.targetGrade === 'vip' ? 'VIP상품' : g.targetGrade === 'band' ? '밴드전용상품' : '일반상품';
             return `${label}: 최소 ${g.need}개 (현재 ${g.have}개)`;
           }).join('\n');
           alert(`상품 그룹별 최소 주문수량을 확인해주세요.\n\n${detail}`);
@@ -360,6 +365,7 @@
         let label;
         if (pricing.targetGrade === 'wholesale') label = '착불 (해운)';
         else if (pricing.targetGrade === 'vip') label = '무료 (택배)';
+        else if (pricing.targetGrade === 'band') label = pricing.shippingFeePerGroup > 0 ? won(pricing.shippingFeePerGroup) + ' (밴드택배)' : '무료 (밴드택배)';
         else label = pricing.shippingFeePerGroup > 0 ? won(pricing.shippingFeePerGroup) + ' (택배)' : '무료 (택배)';
         shippingLabelLines.push(label);
       });
@@ -464,7 +470,6 @@
             address: f.address.value.trim(), address_detail: f.address_detail.value.trim(), postcode: f.postcode.value.trim(),
             selected_color: it.selected_color, selected_size: it.selected_size, selected_hem: it.selected_hem, selected_other: it.selected_other,
             shipping_fee: rowShipFee, grade_discount: pricing.discountRate, status: '입금대기',
-            // ⭐ 회원 정보에서 수취인, 통관번호 가져오기
             receiver_name: freshMember?.receiver_name || freshMember?.recipient_name || f.customer_name.value.trim(),
             customs_number: freshMember?.customs_number ?? '',
           };
