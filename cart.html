@@ -67,6 +67,31 @@
       'band':      { method: '택배', feeType: 'setting' },
     };
 
+    // ⭐ [수정 핵심] 배송비 그룹 키: 'all'과 'band'는 같은 'parcel' 그룹 → 배송비 1회만 부과
+    const SHIPPING_GROUP_KEY = {
+      'all':       'parcel',
+      'band':      'parcel',
+      'wholesale': 'wholesale',
+      'vip':       'vip',
+    };
+    function getShippingGroupKey(targetGrade) {
+      return SHIPPING_GROUP_KEY[targetGrade || 'all'] || 'parcel';
+    }
+
+    // ⭐ [수정 핵심] 선택된 상품들의 배송비를 그룹 단위로 1회씩만 합산
+    function calcGroupedShippingFee(cartItems) {
+      const seen = new Set();
+      let total = 0;
+      cartItems.forEach(it => {
+        const pricing = getItemPricing(it);
+        const gk = getShippingGroupKey(pricing.targetGrade);
+        if (seen.has(gk)) return;
+        seen.add(gk);
+        if (pricing.shippingFeePerGroup > 0) total += pricing.shippingFeePerGroup;
+      });
+      return total;
+    }
+
     // ⭐ band 등급 처리 추가
     function canPurchase(memberGrade, targetGrade) {
       const g = memberGrade || '일반회원';
@@ -74,7 +99,7 @@
       if (tg === 'all') return g === '일반회원' || g === 'VIP회원';
       if (tg === 'wholesale') return g === '도매회원';
       if (tg === 'vip') return g === 'VIP회원';
-      if (tg === 'band') return true; // 밴드전용: 누구나 구매 가능
+      if (tg === 'band') return true;
       return false;
     }
 
@@ -194,14 +219,8 @@
       const selectedQty = selectedCart.reduce((s, it) => s + it.quantity, 0);
       const totalQty = cart.reduce((s, it) => s + it.quantity, 0);
 
-      const shippingGroups = new Set();
-      let shippingFee = 0;
-      selectedCart.forEach(it => {
-        const pricing = getItemPricing(it);
-        if (shippingGroups.has(pricing.targetGrade)) return;
-        shippingGroups.add(pricing.targetGrade);
-        if (pricing.shippingFeePerGroup > 0) shippingFee += pricing.shippingFeePerGroup;
-      });
+      // ⭐ [수정] 그룹 단위 배송비 1회 합산 ('all' + 'band' → parcel 1회)
+      const shippingFee = calcGroupedShippingFee(selectedCart);
 
       const total = subTotal + shippingFee;
 
@@ -341,14 +360,10 @@
 
     async function showCheckoutModal(cart) {
       const subTotal = cart.reduce((s, it) => s + it.product_price * it.quantity, 0);
-      const shippingGroups = new Set();
-      let totalShippingFee = 0;
-      cart.forEach(it => {
-        const pricing = getItemPricing(it);
-        if (shippingGroups.has(pricing.targetGrade)) return;
-        shippingGroups.add(pricing.targetGrade);
-        totalShippingFee += pricing.shippingFeePerGroup;
-      });
+
+      // ⭐ [수정] 그룹 단위 배송비 1회 합산
+      const totalShippingFee = calcGroupedShippingFee(cart);
+
       const m = getMember();
       const memberGrade = m?.grade || '일반회원';
       const allWholesale = isAllWholesale(cart);
@@ -356,12 +371,15 @@
       const coupons = showCoupon ? await loadUsableCoupons() : [];
       const inputStyle = 'width:100%; padding:10px 12px; background:#0f0f0f; border:1px solid #2a2a2a; border-radius:8px; color:#e5e7eb; font-family:inherit; font-size:14px; box-sizing:border-box;';
       const labelStyle = 'font-size:13px; font-weight:600; color:#ccc; display:block; margin-bottom:4px;';
+
+      // ⭐ [수정] 배송비 라벨도 그룹 단위로 1회만 표시
       const shipGroupsSet = new Set();
       const shippingLabelLines = [];
       cart.forEach(it => {
         const pricing = getItemPricing(it);
-        if (shipGroupsSet.has(pricing.targetGrade)) return;
-        shipGroupsSet.add(pricing.targetGrade);
+        const gk = getShippingGroupKey(pricing.targetGrade);
+        if (shipGroupsSet.has(gk)) return;
+        shipGroupsSet.add(gk);
         let label;
         if (pricing.targetGrade === 'wholesale') label = '착불 (해운)';
         else if (pricing.targetGrade === 'vip') label = '무료 (택배)';
@@ -369,6 +387,7 @@
         else label = pricing.shippingFeePerGroup > 0 ? won(pricing.shippingFeePerGroup) + ' (택배)' : '무료 (택배)';
         shippingLabelLines.push(label);
       });
+      // 'all'과 'band'가 함께 있으면 라벨은 'parcel' 그룹 대표로 하나만 표시되도록 정리
       const shippingDisplay = shippingLabelLines.join(' / ');
 
       const modal = document.createElement('div');
@@ -454,12 +473,15 @@
         }
         const finalTotal = Math.max(0, subTotal - discountAmount) + totalShippingFee;
         const orderNumber = generateOrderNumber();
+
+        // ⭐ [수정] 주문 row별 배송비도 그룹 키 기준으로 1회만 부여
         const groupShipFeeAssigned = {};
         const rows = cart.filter((_, cartIdx) => selectedIndexes.has(cartIdx)).map((it, idx) => {
           const tg = it.target_grade || 'all';
+          const gk = getShippingGroupKey(tg);
           const pricing = getItemPricing(it);
           let rowShipFee = 0;
-          if (!groupShipFeeAssigned[tg]) { rowShipFee = pricing.shippingFeePerGroup; groupShipFeeAssigned[tg] = true; }
+          if (!groupShipFeeAssigned[gk]) { rowShipFee = pricing.shippingFeePerGroup; groupShipFeeAssigned[gk] = true; }
           const lineTotal = it.product_price * it.quantity;
           const rowTotal = idx === 0 ? Math.max(0, lineTotal - discountAmount) + rowShipFee : lineTotal + rowShipFee;
           return {
