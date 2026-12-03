@@ -37,11 +37,26 @@
       #hero-bg-section .hero-bg-text p { font-size: 12px; }
     }
 
+    /* ⭐ 배너: 브라우저 크기에 맞춰 이미지 전체가 보이도록 수정 */
     #banner-wrap { width: 100%; margin: 0; overflow: hidden; position: relative; background: #f0f0f0; }
     #banner-slider { position: relative; width: 100%; overflow: hidden; }
     #banner-track { display: flex; transition: transform 0.5s ease; will-change: transform; }
     .banner-slide { flex: 0 0 100%; width: 100%; position: relative; overflow: hidden; display: block; }
-    .banner-slide img { width: 100%; height: 700px; object-fit: cover; display: block; pointer-events: none; }
+    .banner-slide img {
+      width: 100%;
+      height: auto;
+      max-height: 80vh;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      background: #111;
+    }
+    @media (min-width: 769px) {
+      .banner-slide img { max-height: 78vh; }
+    }
+    @media (max-width: 768px) {
+      .banner-slide img { max-height: 60vh; }
+    }
     .banner-slide a { display: block; width: 100%; height: 100%; pointer-events: auto; }
     .banner-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; background: rgba(0,0,0,0.4); color: #fff; border: 0; cursor: pointer; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; z-index: 10; }
     .banner-arrow.prev { left: 20px; }
@@ -94,7 +109,6 @@
     #pagination, #popular-pagination { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 20px; margin-bottom: 40px; flex-wrap: wrap; width: 100%; box-sizing: border-box; min-height: 50px; }
 
     @media (max-width: 768px) {
-      .banner-slide img { height: 260px; }
       .banner-arrow { width: 38px; height: 38px; font-size: 18px; }
       .banner-arrow.prev { left: 10px; }
       .banner-arrow.next { right: 10px; }
@@ -573,7 +587,6 @@
       const list = document.getElementById('popular-list');
       if (!list) return;
       
-      // ⭐ 이미 로드된 allProducts 배열을 재사용하여 DB 중복 호출 방지
       let products = allProducts; 
 
       if (!products || products.length === 0) {
@@ -899,7 +912,6 @@
     // ⭐ 구글 애드센스 로드 (비동기 지연 로딩으로 변경하여 속도 개선)
     // ============================================================
     function loadGoogleAds() {
-      // 1. DB에서 광고 코드 불러오기 (비동기 처리)
       db.from('settings').select('key, value')
         .in('key', ['google_adsense_script', 'google_adsense_unit'])
         .then(({ data }) => {
@@ -918,7 +930,6 @@
           const container = document.getElementById('google-ads-container');
           if (!sec || !container) return;
 
-          // ① 자동 광고 스크립트 삽입 (async 속성 추가)
           if (adScript) {
             if (!document.querySelector('script[src*="pagead2.googlesyndication.com"]')) {
               const tmp = document.createElement('div');
@@ -926,20 +937,19 @@
               tmp.querySelectorAll('script').forEach(oldScript => {
                 const newScript = document.createElement('script');
                 Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
-                newScript.async = true; // ⭐ 비동기 로드 추가 (속도 개선 핵심)
+                newScript.async = true;
                 if (oldScript.textContent) newScript.textContent = oldScript.textContent;
                 document.head.appendChild(newScript);
               });
             }
           }
 
-          // ② 광고 단위 코드 삽입
           if (adUnit) {
             container.innerHTML = adUnit;
             container.querySelectorAll('script').forEach(oldScript => {
               const newScript = document.createElement('script');
               Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
-              newScript.async = true; // ⭐ 비동기 로드 추가
+              newScript.async = true;
               if (oldScript.textContent) newScript.textContent = oldScript.textContent;
               oldScript.parentNode.replaceChild(newScript, oldScript);
             });
@@ -950,7 +960,6 @@
             } catch (e) { console.warn('[ads] push 오류:', e); }
           }
 
-          // 광고 영역 표시
           sec.style.display = 'block';
         })
         .catch(e => {
@@ -961,20 +970,17 @@
     }
 
     (async () => {
-      // 1. UI 및 기본 데이터 먼저 로드 (상품 데이터는 loadProducts 안에서 다룸)
       await Promise.all([
         loadBanner(), 
         loadPromoVideo(), 
-        loadProducts(), // 이 안에서 DB에서 상품을 한 번만 가져옵니다.
+        loadProducts(), 
         loadNotices(), 
         loadBoardPosts()
       ]);
 
-      // 2. 상품 로딩이 끝난 후 인기 상품 렌더링 (allProducts 배열 재사용)
       await loadPopularProducts();
       await loadHeroBg();
 
-      // 3. 광고는 화면이 다 그려진 후 가장 마지막에 로드
       setTimeout(() => {
         loadGoogleAds();
       }, 1000);
