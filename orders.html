@@ -233,7 +233,7 @@
             <span style="background:${statusColor(first.status)}; color:#fff; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:600;">${first.status}</span>
           </div>
           <div style="font-size:13px; color:#ccc; line-height:1.7; margin-bottom:10px;">
-            주문자: ${first.customer_name} (${first.customer_phone})<br>
+            수취인: ${first.customer_name} (${first.customer_phone})<br>
             주소: ${first.postcode ? `[${first.postcode}] ` : ''}${first.address || ''} ${first.address_detail || ''}<br>
             입금자명: <b>${first.depositor_name}</b>
             ${first.memo ? `<br>요청: ${first.memo}` : ''}
