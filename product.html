@@ -382,6 +382,7 @@
       el.innerHTML = `상품: ${won(sub)}<br>배송비: ${pricing.shippingLabel} (${pricing.shippingMethod})<br><span style="font-size:17px;">합계: ${won(sub + pricing.shippingFee)}</span>`;
     }
 
+    // ⭐ [핵심 수정] 장바구니/바로구매 로직 분리
     function handleOrder(mode) {
       const p = currentProduct;
       if (!p) return;
@@ -398,6 +399,7 @@
       const pricing = getPricing(p);
       const unitPrice = pricing.finalPrice;
 
+      // [장바구니] 무조건 로그인 필수
       if (mode === 'cart') {
         if (!isLoggedIn()) {
           if (confirm('로그인 후 장바구니를 이용할 수 있습니다.\n지금 로그인하시겠어요?')) {
@@ -426,14 +428,8 @@
         return;
       }
 
-      // 바로 구매
+      // [바로 구매] 로그인 없이도 가능
       if (mode === 'single') {
-        if (!isLoggedIn()) {
-          if (confirm('로그인 후 구매할 수 있습니다.\n지금 로그인하시겠어요?')) {
-            location.href = 'login.html?redirect=' + encodeURIComponent(location.pathname + location.search);
-          }
-          return;
-        }
         const orderItems = selectedItems.map(sel => ({
           product_id: p.id, product_code: p.product_code || '', product_name: p.name,
           original_price: Number(p.price), product_price: unitPrice,
@@ -441,18 +437,24 @@
           min_qty: Number(p.min_qty) || 1, main_image: p.main_image, quantity: sel.qty,
           selected_color: sel.color, selected_size: sel.size, selected_hem: sel.hem, selected_other: sel.other
         }));
+        // 로그인 여부와 관계없이 모달 띄우기
         showOrderModal(orderItems, unitPrice, pricing);
       }
     }
 
     function showOrderModal(items, unitPrice, pricing) {
       const subTotal = items.reduce((s, it) => s + it.product_price * it.quantity, 0);
-      const m = getMember();
+      const m = getMember(); // 로그인 안 했으면 null
       const inputStyle = 'width:100%; padding:10px 12px; background:#0f0f0f; border:1px solid #2a2a2a; border-radius:8px; color:#e5e7eb; font-family:inherit; font-size:14px; box-sizing:border-box;';
       const labelStyle = 'font-size:13px; font-weight:600; color:#ccc; display:block; margin-bottom:4px;';
       const modal = document.createElement('div');
       modal.className = 'checkout-modal-backdrop';
+      
+      // 비회원 주문 안내 문구 추가
+      const guestNotice = !m ? `<div style="background:#1a1a1a; border:1px dashed #f59e0b; border-radius:8px; padding:12px; margin-bottom:16px; font-size:13px; color:#fbbf24; line-height:1.6;">비회원 주문입니다. 주문번호를 꼭 기억해주세요!</div>` : '';
+
       modal.innerHTML = `<div class="checkout-modal-box"><h2>주문 정보 입력</h2>
+        ${guestNotice}
         <form id="checkout-form" class="checkout-form">
           <label style="${labelStyle}">수취인 *</label><input name="customer_name" required value="${m?.name || ''}" style="${inputStyle}">
           <label style="${labelStyle}">연락처 *</label><input name="customer_phone" type="tel" required value="${m?.phone || ''}" style="${inputStyle}">
@@ -496,9 +498,9 @@
         });
         const { error } = await db.from('orders').insert(rows);
         if (error) { alert('주문 실패: ' + error.message); return; }
-        alert('주문이 완료되었습니다.');
+        alert('주문이 완료되었습니다.\n주문번호: ' + orderNumber);
         closeModal();
-        location.href = 'orders.html';
+        location.href = 'orders.html?num=' + encodeURIComponent(orderNumber);
       };
     }
 
