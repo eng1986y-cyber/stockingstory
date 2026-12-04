@@ -29,9 +29,13 @@
     #band-products-list .card .card-info { padding: 10px 4px; min-width: 0; }
     #band-products-list .card .name { font-size: 14px; font-weight: 500; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #band-products-list .card .price { color: #e53935; font-weight: 700; font-size: 15px; margin-top: 4px; }
+    /* ⭐ 할인 전 가격(취소선) 스타일 추가 */
+    #band-products-list .card .original-price { color: #9ca3af; font-size: 12px; text-decoration: line-through; margin-top: 2px; }
     #band-products-list .card .price.locked { color: #1976d2; font-size: 12px; font-weight: 600; }
     #band-products-list .card .grade-badge { position: absolute; top: 8px; right: 8px; background: #22c55e; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; z-index: 2; }
     #band-products-list .card .new-badge { position: absolute; top: 8px; left: 8px; background: #e53935; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; z-index: 2; }
+    /* ⭐ 5% 할인 배지 스타일 추가 */
+    #band-products-list .card .discount-badge { position: absolute; bottom: 8px; left: 8px; background: rgba(229, 57, 53, 0.9); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 6px; border-radius: 4px; z-index: 2; }
 
     #bp-pagination { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 28px; flex-wrap: wrap; min-height: 44px; }
     #bp-pagination button { min-width: 36px; height: 36px; padding: 0 12px; border: 1px solid #e5e7eb; background: #fff; color: #374151; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit; }
@@ -62,7 +66,7 @@
     </div>
 
     <div class="bp-notice">
-      밴드 회원을 위한 특별 상품 페이지입니다. 누구나 둘러보고 구매할 수 있어요!
+      밴드 회원을 위한 특별 상품 페이지입니다. <b>모든 상품 5% 할인</b>이 적용됩니다! 누구나 둘러보고 구매할 수 있어요.
     </div>
 
     <div id="band-products-list">
@@ -110,6 +114,11 @@
       return (products || []).filter(p => (p.target_grade || 'all') === 'band');
     }
 
+    // ⭐ 5% 할인가 계산 함수 추가
+    function getDiscountedPrice(price) {
+      return Math.round(Number(price || 0) * 0.95);
+    }
+
     async function loadBandProducts() {
       const list = document.getElementById('band-products-list');
       const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
@@ -126,8 +135,9 @@
       const sort = document.getElementById('bp-sort').value;
       filtered = [...allProducts];
 
-      if (sort === 'price_asc') filtered.sort((a,b) => Number(a.price||0) - Number(b.price||0));
-      else if (sort === 'price_desc') filtered.sort((a,b) => Number(b.price||0) - Number(a.price||0));
+      // ⭐ 정렬 시에도 할인된 가격 기준으로 정렬되도록 수정
+      if (sort === 'price_asc') filtered.sort((a,b) => getDiscountedPrice(a.price) - getDiscountedPrice(b.price));
+      else if (sort === 'price_desc') filtered.sort((a,b) => getDiscountedPrice(b.price) - getDiscountedPrice(a.price));
       else if (sort === 'name') filtered.sort((a,b) => String(a.name||'').localeCompare(String(b.name||''), 'ko'));
 
       currentPage = 1;
@@ -150,13 +160,23 @@
       list.innerHTML = items.map(p => {
         const newBadge = isNewProduct(p) ? '<span class="new-badge">NEW</span>' : '';
         const gradeBadge = '<span class="grade-badge">BAND</span>';
+        const discountBadge = '<span class="discount-badge">5% 할인</span>'; // ⭐ 5% 할인 배지
         const hidePrice = shouldHidePrice(p);
+        
+        // ⭐ 원래 가격과 할인된 가격 계산
+        const originalPrice = Number(p.price || 0);
+        const discountedPrice = getDiscountedPrice(originalPrice);
+
         const priceHtml = hidePrice
           ? '<div class="price locked">로그인 후 가격 확인</div>'
-          : `<div class="price">${won(p.price)}</div>`;
+          : `
+            <div class="price">${won(discountedPrice)}</div>
+            <div class="original-price">${won(originalPrice)}</div>
+          `;
+
         return `
           <a class="card" href="product.html?id=${encodeURIComponent(p.id)}">
-            <div class="thumb" style="background-image: ${bgUrl(p.main_image)};">${newBadge}${gradeBadge}</div>
+            <div class="thumb" style="background-image: ${bgUrl(p.main_image)};">${newBadge}${gradeBadge}${discountBadge}</div>
             <div class="card-info">
               <div class="name">${esc(p.name || '(상품명 없음)')}</div>
               ${priceHtml}
