@@ -190,7 +190,6 @@
       const sharedFooterImage = sharedImageMap.global_product_detail_footer_image || '';
       const detailImgs = (data.detail_images || []).map(url => `<div class="detail-image-wrap"><img src="${url}" alt="상세" loading="lazy"></div>`).join('');
 
-      // ⭐ 밴드 배송 라벨 추가
       let shippingLabel = '';
       if (pricing.targetGrade === 'wholesale') shippingLabel = `<span style="color:#f59e0b; font-weight:700;">배송: 해운 / 착불</span>`;
       else if (pricing.targetGrade === 'vip') shippingLabel = `<span style="color:#10b981; font-weight:700;">배송: 택배 / 무료</span>`;
@@ -214,7 +213,6 @@
   </div>
 ` : '';
       const newBadge = isNew ? `<span style="display:inline-block; margin-left:8px; background:#e53935; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">NEW</span>` : '';
-      // ⭐ 밴드 뱃지 추가
       const gradeBadge = targetGrade === 'wholesale' ? `<span style="display:inline-block; margin-left:8px; background:#f59e0b; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">도매전용</span>`
                         : targetGrade === 'vip' ? `<span style="display:inline-block; margin-left:8px; background:#a855f7; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;">VIP전용</span>`
                         : targetGrade === 'band' ? `<span style="display:inline-block; margin-left:8px; background:#22c55e; color:#fff; font-size:11px; font-weight:700; padding:3px 8px; border-radius:4px;"> 밴드전용</span>`
@@ -382,7 +380,7 @@
       el.innerHTML = `상품: ${won(sub)}<br>배송비: ${pricing.shippingLabel} (${pricing.shippingMethod})<br><span style="font-size:17px;">합계: ${won(sub + pricing.shippingFee)}</span>`;
     }
 
-    // ⭐ [핵심 수정] 장바구니/바로구매 로직 분리
+    // ⭐ [핵심 수정] 장바구니/바로구매 로직 분리 및 최소 주문 수량 검증
     function handleOrder(mode) {
       const p = currentProduct;
       if (!p) return;
@@ -395,7 +393,13 @@
       }
       if (selectedItems.length === 0) { alert('옵션을 선택해주세요.'); return; }
 
+      // ⭐ 최소 주문 수량 검증 추가
       const totalQty = selectedItems.reduce((s, it) => s + it.qty, 0);
+      if (totalQty < MIN_QTY) {
+        alert(`최소 주문 수량은 ${MIN_QTY}개 입니다.`);
+        return;
+      }
+
       const pricing = getPricing(p);
       const unitPrice = pricing.finalPrice;
 
@@ -437,20 +441,18 @@
           min_qty: Number(p.min_qty) || 1, main_image: p.main_image, quantity: sel.qty,
           selected_color: sel.color, selected_size: sel.size, selected_hem: sel.hem, selected_other: sel.other
         }));
-        // 로그인 여부와 관계없이 모달 띄우기
         showOrderModal(orderItems, unitPrice, pricing);
       }
     }
 
     function showOrderModal(items, unitPrice, pricing) {
       const subTotal = items.reduce((s, it) => s + it.product_price * it.quantity, 0);
-      const m = getMember(); // 로그인 안 했으면 null
+      const m = getMember();
       const inputStyle = 'width:100%; padding:10px 12px; background:#0f0f0f; border:1px solid #2a2a2a; border-radius:8px; color:#e5e7eb; font-family:inherit; font-size:14px; box-sizing:border-box;';
       const labelStyle = 'font-size:13px; font-weight:600; color:#ccc; display:block; margin-bottom:4px;';
       const modal = document.createElement('div');
       modal.className = 'checkout-modal-backdrop';
       
-      // 비회원 주문 안내 문구 추가
       const guestNotice = !m ? `<div style="background:#1a1a1a; border:1px dashed #f59e0b; border-radius:8px; padding:12px; margin-bottom:16px; font-size:13px; color:#fbbf24; line-height:1.6;">비회원 주문입니다. 주문번호를 꼭 기억해주세요!</div>` : '';
 
       modal.innerHTML = `<div class="checkout-modal-box"><h2>주문 정보 입력</h2>
