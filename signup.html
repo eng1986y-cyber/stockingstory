@@ -35,8 +35,9 @@
       </div>
       <form id="signup-form" class="auth-form">
         <label>아이디</label>
-        <input name="username" placeholder="아이디 (영문/숫자, 4~20자)" required minlength="4" maxlength="20" autocomplete="username">
-        <div class="id-hint">※ 관리자성 아이디는 사용할 수 없습니다.</div>
+        <!-- ⭐ 소문자만 허용하도록 패턴 및 oninput 추가 -->
+        <input name="username" placeholder="아이디 (영문 소문자/숫자, 4~20자)" required minlength="4" maxlength="20" autocomplete="username" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_]/g, '')">
+        <div class="id-hint">※ 영문 소문자, 숫자, 밑줄(_)만 사용 가능합니다.</div>
 
         <label>비밀번호</label>
         <input name="password" type="password" placeholder="비밀번호 (6자 이상)" required minlength="6" autocomplete="new-password">
@@ -139,8 +140,9 @@
       if (username.length < 4) {
         msg.style.color = '#ef4444'; msg.textContent = '❌ 아이디는 4자 이상이어야 합니다.'; return;
       }
-      if (!/^[a-zA-Z0-9_]+$/.test(username)) {
-        msg.style.color = '#ef4444'; msg.textContent = '❌ 아이디는 영문, 숫자, 밑줄(_)만 사용 가능합니다.'; return;
+      // ⭐ 소문자, 숫자, 밑줄만 허용하도록 정규식 수정 (a-z)
+      if (!/^[a-z0-9_]+$/.test(username)) {
+        msg.style.color = '#ef4444'; msg.textContent = '❌ 아이디는 영문 소문자, 숫자, 밑줄(_)만 사용 가능합니다.'; return;
       }
       if (isReservedId(username)) {
         msg.style.color = '#ef4444'; msg.textContent = '❌ 사용할 수 없는 아이디입니다. (관리자 예약어)'; return;
@@ -170,8 +172,7 @@
         msg.style.color = '#ef4444'; msg.textContent = '❌ 비밀번호 처리 중 오류가 발생했습니다.'; return;
       }
 
-      // ⭐ 이름(name)은 입력값으로, 나머지는 빈 문자열 또는 null로 전송
-      // DB에서 email 컬럼에 UNIQUE 제약조건이 걸려있으므로 '' 대신 null을 넣어야 중복 에러가 나지 않습니다.
+      // ⭐ email은 null로 전송 (UNIQUE 충돌 방지)
       const payload = {
         username,
         password: hashedPassword,
@@ -180,7 +181,7 @@
         postcode: '',
         address: '',
         address_detail: '',
-        email: null,          // ⭐ '' -> null 로 변경 (UNIQUE 충돌 방지)
+        email: null, 
         recipient_name: '',
         customs_code: '',
         grade: '일반회원',
