@@ -170,7 +170,8 @@
         msg.style.color = '#ef4444'; msg.textContent = '❌ 비밀번호 처리 중 오류가 발생했습니다.'; return;
       }
 
-      // ⭐ 이름(name)은 입력값으로, 나머지는 빈 문자열로 전송
+      // ⭐ 이름(name)은 입력값으로, 나머지는 빈 문자열 또는 null로 전송
+      // DB에서 email 컬럼에 UNIQUE 제약조건이 걸려있으므로 '' 대신 null을 넣어야 중복 에러가 나지 않습니다.
       const payload = {
         username,
         password: hashedPassword,
@@ -179,7 +180,7 @@
         postcode: '',
         address: '',
         address_detail: '',
-        email: '',
+        email: null,          // ⭐ '' -> null 로 변경 (UNIQUE 충돌 방지)
         recipient_name: '',
         customs_code: '',
         grade: '일반회원',
