@@ -454,7 +454,7 @@
       modal.className = 'checkout-modal-backdrop';
       modal.innerHTML = `<div class="checkout-modal-box"><h2>주문 정보 입력</h2>
         <form id="checkout-form" class="checkout-form">
-          <label style="${labelStyle}">주문자 이름 *</label><input name="customer_name" required value="${m?.name || ''}" style="${inputStyle}">
+          <label style="${labelStyle}">수취인 *</label><input name="customer_name" required value="${m?.name || ''}" style="${inputStyle}">
           <label style="${labelStyle}">연락처 *</label><input name="customer_phone" type="tel" required value="${m?.phone || ''}" style="${inputStyle}">
           <label style="${labelStyle}">주소 *</label>
           <div class="address-group">
