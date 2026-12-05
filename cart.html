@@ -58,8 +58,8 @@
     let cachedAccount = { bank: '', number: '', holder: '' };
     const won = n => '₩ ' + Number(n || 0).toLocaleString();
 
-    // ⭐ 'band' 추가
-    const TARGET_DISCOUNT = { 'all': 0, 'wholesale': 50, 'vip': 30, 'band': 0 };
+    // ⭐ [핵심 수정] band 등급 5% 할인 적용 (회원/비회원 모두)
+    const TARGET_DISCOUNT = { 'all': 0, 'wholesale': 50, 'vip': 30, 'band': 5 };
     const TARGET_SHIPPING = {
       'all':       { method: '택배', feeType: 'setting' },
       'wholesale': { method: '해운', feeType: 'collect' },
@@ -67,7 +67,6 @@
       'band':      { method: '택배', feeType: 'setting' },
     };
 
-    // ⭐ [수정 핵심] 배송비 그룹 키: 'all'과 'band'는 같은 'parcel' 그룹 → 배송비 1회만 부과
     const SHIPPING_GROUP_KEY = {
       'all':       'parcel',
       'band':      'parcel',
@@ -78,7 +77,6 @@
       return SHIPPING_GROUP_KEY[targetGrade || 'all'] || 'parcel';
     }
 
-    // ⭐ [수정 핵심] 선택된 상품들의 배송비를 그룹 단위로 1회씩만 합산
     function calcGroupedShippingFee(cartItems) {
       const seen = new Set();
       let total = 0;
@@ -92,14 +90,14 @@
       return total;
     }
 
-    // ⭐ band 등급 처리 추가
+    // ⭐ 도매회원은 일반상품(all) 구매 불가 (열람만 가능)
     function canPurchase(memberGrade, targetGrade) {
       const g = memberGrade || '일반회원';
       const tg = targetGrade || 'all';
       if (tg === 'all') return g === '일반회원' || g === 'VIP회원';
       if (tg === 'wholesale') return g === '도매회원';
       if (tg === 'vip') return g === 'VIP회원';
-      if (tg === 'band') return true;
+      if (tg === 'band') return true; // 밴드전용은 누구나 구매 가능
       return false;
     }
 
@@ -186,7 +184,7 @@
           : pricing.targetGrade === 'vip'
           ? `<span style="background:#a855f7; color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:3px; margin-left:4px;">VIP전용</span>`
           : pricing.targetGrade === 'band'
-          ? `<span style="background:#22c55e; color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:3px; margin-left:4px;">밴드전용</span>`
+          ? `<span style="background:#22c55e; color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:3px; margin-left:4px;">밴드전용 (5% 할인)</span>`
           : '';
         return `
           <div style="background:#151515; border:1px solid ${checked ? '#10b981' : '#222'}; padding:14px; border-radius:12px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
@@ -219,7 +217,6 @@
       const selectedQty = selectedCart.reduce((s, it) => s + it.quantity, 0);
       const totalQty = cart.reduce((s, it) => s + it.quantity, 0);
 
-      // ⭐ [수정] 그룹 단위 배송비 1회 합산 ('all' + 'band' → parcel 1회)
       const shippingFee = calcGroupedShippingFee(selectedCart);
 
       const total = subTotal + shippingFee;
@@ -245,7 +242,7 @@
 
       let gradeInfoHtml = '';
       if (memberGrade === '도매회원') {
-        gradeInfoHtml = `<div class="grade-info-card wholesale"><span class="gi-label">도매회원</span><span class="gi-detail">도매전용 상품만 구매 가능 · 일반상품은 열람만 · 배송: 해운/착불</span></div>`;
+        gradeInfoHtml = `<div class="grade-info-card wholesale"><span class="gi-label">도매회원</span><span class="gi-detail">도매전용 상품만 구매 가능 · 일반상품은 <b>열람만</b> 가능 · 배송: 해운/착불</span></div>`;
       } else if (memberGrade === 'VIP회원') {
         gradeInfoHtml = `<div class="grade-info-card vip"><span class="gi-label">VIP회원</span><span class="gi-detail">일반 + VIP전용 상품 구매 가능 · VIP상품 30% 할인 · 배송: 택배/무료</span></div>`;
       }
@@ -261,7 +258,11 @@
       let blockNoticeHtml = '';
       if (purchaseBlocked) {
         const illegalNames = illegalItems.map(it => it.product_name).join(', ');
-        blockNoticeHtml = `<div class="block-notice">현재 회원 등급에서 구매할 수 없는 상품이 포함되어 있습니다.<br><span style="color:#fbbf24; font-size:12px;">(${illegalNames})</span></div>`;
+        const isWholesaleBlocked = memberGrade === '도매회원' && illegalItems.some(it => (it.target_grade || 'all') === 'all');
+        blockNoticeHtml = `<div class="block-notice">
+          ${isWholesaleBlocked ? '<b>도매회원</b>은 일반상품을 <b>구매할 수 없습니다</b> (열람만 가능).<br>' : '현재 회원 등급에서 구매할 수 없는 상품이 포함되어 있습니다.<br>'}
+          <span style="color:#fbbf24; font-size:12px;">(${illegalNames})</span>
+        </div>`;
       }
 
       summaryEl.style.display = 'block';
@@ -337,7 +338,12 @@
       });
       document.getElementById('checkout-btn').onclick = () => {
         if (selectedCart.length === 0) { alert('주문할 상품을 선택해주세요.'); return; }
-        if (purchaseBlocked) { alert('현재 회원 등급에서 구매할 수 없는 상품이 포함되어 있습니다.\n상품 구성을 다시 확인해주세요.'); return; }
+        if (purchaseBlocked) {
+          const isWholesaleBlocked = memberGrade === '도매회원' && illegalItems.some(it => (it.target_grade || 'all') === 'all');
+          if (isWholesaleBlocked) alert('도매회원은 일반상품을 구매할 수 없습니다.\n도매전용관 상품만 구매 가능합니다.');
+          else alert('현재 회원 등급에서 구매할 수 없는 상품이 포함되어 있습니다.\n상품 구성을 다시 확인해주세요.');
+          return;
+        }
         if (!canOrder) {
           const detail = shortGroups.map(g => {
             const label = g.targetGrade === 'wholesale' ? '도매상품' : g.targetGrade === 'vip' ? 'VIP상품' : g.targetGrade === 'band' ? '밴드전용상품' : '일반상품';
@@ -360,8 +366,6 @@
 
     async function showCheckoutModal(cart) {
       const subTotal = cart.reduce((s, it) => s + it.product_price * it.quantity, 0);
-
-      // ⭐ [수정] 그룹 단위 배송비 1회 합산
       const totalShippingFee = calcGroupedShippingFee(cart);
 
       const m = getMember();
@@ -372,7 +376,6 @@
       const inputStyle = 'width:100%; padding:10px 12px; background:#0f0f0f; border:1px solid #2a2a2a; border-radius:8px; color:#e5e7eb; font-family:inherit; font-size:14px; box-sizing:border-box;';
       const labelStyle = 'font-size:13px; font-weight:600; color:#ccc; display:block; margin-bottom:4px;';
 
-      // ⭐ [수정] 배송비 라벨도 그룹 단위로 1회만 표시
       const shipGroupsSet = new Set();
       const shippingLabelLines = [];
       cart.forEach(it => {
@@ -387,7 +390,6 @@
         else label = pricing.shippingFeePerGroup > 0 ? won(pricing.shippingFeePerGroup) + ' (택배)' : '무료 (택배)';
         shippingLabelLines.push(label);
       });
-      // 'all'과 'band'가 함께 있으면 라벨은 'parcel' 그룹 대표로 하나만 표시되도록 정리
       const shippingDisplay = shippingLabelLines.join(' / ');
 
       const modal = document.createElement('div');
@@ -462,7 +464,12 @@
         const mg = freshMember?.grade || getMember()?.grade || '일반회원';
         for (const it of cart.filter((_, cartIdx) => selectedIndexes.has(cartIdx))) {
           if (!canPurchase(mg, it.target_grade || 'all')) {
-            alert(`현재 등급에서는 "${it.product_name}"을(를) 구매할 수 없습니다.`); return;
+            if (mg === '도매회원' && (it.target_grade || 'all') === 'all') {
+              alert(`도매회원은 일반상품("${it.product_name}")을 구매할 수 없습니다.\n도매전용관 상품만 구매 가능합니다.`);
+            } else {
+              alert(`현재 등급에서는 "${it.product_name}"을(를) 구매할 수 없습니다.`);
+            }
+            return;
           }
         }
         let couponIdToUse = null, discountAmount = 0;
@@ -474,7 +481,6 @@
         const finalTotal = Math.max(0, subTotal - discountAmount) + totalShippingFee;
         const orderNumber = generateOrderNumber();
 
-        // ⭐ [수정] 주문 row별 배송비도 그룹 키 기준으로 1회만 부여
         const groupShipFeeAssigned = {};
         const rows = cart.filter((_, cartIdx) => selectedIndexes.has(cartIdx)).map((it, idx) => {
           const tg = it.target_grade || 'all';
