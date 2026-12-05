@@ -58,7 +58,7 @@
     let cachedAccount = { bank: '', number: '', holder: '' };
     const won = n => '₩ ' + Number(n || 0).toLocaleString();
 
-    // ⭐ [핵심 수정] band 등급 5% 할인 적용 (회원/비회원 모두)
+    // ⭐ band 등급 5% 할인 적용 (회원/비회원 모두)
     const TARGET_DISCOUNT = { 'all': 0, 'wholesale': 50, 'vip': 30, 'band': 5 };
     const TARGET_SHIPPING = {
       'all':       { method: '택배', feeType: 'setting' },
@@ -90,14 +90,14 @@
       return total;
     }
 
-    // ⭐ 도매회원은 일반상품(all) 구매 불가 (열람만 가능)
+    // ⭐ [수정] 밴드전용: 도매회원은 구매 불가 (열람만 가능)
     function canPurchase(memberGrade, targetGrade) {
       const g = memberGrade || '일반회원';
       const tg = targetGrade || 'all';
       if (tg === 'all') return g === '일반회원' || g === 'VIP회원';
       if (tg === 'wholesale') return g === '도매회원';
       if (tg === 'vip') return g === 'VIP회원';
-      if (tg === 'band') return true; // 밴드전용은 누구나 구매 가능
+      if (tg === 'band') return g !== '도매회원'; // ⭐ 도매회원만 차단
       return false;
     }
 
@@ -242,9 +242,9 @@
 
       let gradeInfoHtml = '';
       if (memberGrade === '도매회원') {
-        gradeInfoHtml = `<div class="grade-info-card wholesale"><span class="gi-label">도매회원</span><span class="gi-detail">도매전용 상품만 구매 가능 · 일반상품은 <b>열람만</b> 가능 · 배송: 해운/착불</span></div>`;
+        gradeInfoHtml = `<div class="grade-info-card wholesale"><span class="gi-label">도매회원</span><span class="gi-detail">도매전용 상품만 구매 가능 · 일반상품/밴드전용 상품은 <b>열람만</b> 가능 · 배송: 해운/착불</span></div>`;
       } else if (memberGrade === 'VIP회원') {
-        gradeInfoHtml = `<div class="grade-info-card vip"><span class="gi-label">VIP회원</span><span class="gi-detail">일반 + VIP전용 상품 구매 가능 · VIP상품 30% 할인 · 배송: 택배/무료</span></div>`;
+        gradeInfoHtml = `<div class="grade-info-card vip"><span class="gi-label">VIP회원</span><span class="gi-detail">일반 + VIP전용 + 밴드전용 상품 구매 가능 · VIP상품 30% 할인 · 배송: 택배/무료</span></div>`;
       }
 
       let shortMsgHtml = '';
@@ -255,14 +255,21 @@
         }).join('');
       }
 
+      // ⭐ [수정] 도매회원 밴드상품 차단 안내 추가
       let blockNoticeHtml = '';
       if (purchaseBlocked) {
         const illegalNames = illegalItems.map(it => it.product_name).join(', ');
-        const isWholesaleBlocked = memberGrade === '도매회원' && illegalItems.some(it => (it.target_grade || 'all') === 'all');
-        blockNoticeHtml = `<div class="block-notice">
-          ${isWholesaleBlocked ? '<b>도매회원</b>은 일반상품을 <b>구매할 수 없습니다</b> (열람만 가능).<br>' : '현재 회원 등급에서 구매할 수 없는 상품이 포함되어 있습니다.<br>'}
-          <span style="color:#fbbf24; font-size:12px;">(${illegalNames})</span>
-        </div>`;
+        const isWholesaleBlockedAll = memberGrade === '도매회원' && illegalItems.some(it => (it.target_grade || 'all') === 'all');
+        const isWholesaleBlockedBand = memberGrade === '도매회원' && illegalItems.some(it => (it.target_grade || 'all') === 'band');
+        let reason = '현재 회원 등급에서 구매할 수 없는 상품이 포함되어 있습니다.';
+        if (isWholesaleBlockedAll && isWholesaleBlockedBand) {
+          reason = '<b>도매회원</b>은 일반상품 및 밴드전용 상품을 <b>구매할 수 없습니다</b> (열람만 가능).';
+        } else if (isWholesaleBlockedAll) {
+          reason = '<b>도매회원</b>은 일반상품을 <b>구매할 수 없습니다</b> (열람만 가능).';
+        } else if (isWholesaleBlockedBand) {
+          reason = '<b>도매회원</b>은 밴드전용 상품을 <b>구매할 수 없습니다</b> (열람만 가능).';
+        }
+        blockNoticeHtml = `<div class="block-notice">${reason}<br><span style="color:#fbbf24; font-size:12px;">(${illegalNames})</span></div>`;
       }
 
       summaryEl.style.display = 'block';
@@ -336,12 +343,21 @@
           if (document.getElementById('app-header')) renderHeader('cart');
         };
       });
+      // ⭐ [수정] 도매회원 밴드상품 차단 안내 추가
       document.getElementById('checkout-btn').onclick = () => {
         if (selectedCart.length === 0) { alert('주문할 상품을 선택해주세요.'); return; }
         if (purchaseBlocked) {
-          const isWholesaleBlocked = memberGrade === '도매회원' && illegalItems.some(it => (it.target_grade || 'all') === 'all');
-          if (isWholesaleBlocked) alert('도매회원은 일반상품을 구매할 수 없습니다.\n도매전용관 상품만 구매 가능합니다.');
-          else alert('현재 회원 등급에서 구매할 수 없는 상품이 포함되어 있습니다.\n상품 구성을 다시 확인해주세요.');
+          const isWholesaleBlockedAll = memberGrade === '도매회원' && illegalItems.some(it => (it.target_grade || 'all') === 'all');
+          const isWholesaleBlockedBand = memberGrade === '도매회원' && illegalItems.some(it => (it.target_grade || 'all') === 'band');
+          if (isWholesaleBlockedAll && isWholesaleBlockedBand) {
+            alert('도매회원은 일반상품 및 밴드전용 상품을 구매할 수 없습니다.\n도매전용관 상품만 구매 가능합니다.');
+          } else if (isWholesaleBlockedAll) {
+            alert('도매회원은 일반상품을 구매할 수 없습니다.\n도매전용관 상품만 구매 가능합니다.');
+          } else if (isWholesaleBlockedBand) {
+            alert('도매회원은 밴드전용 상품을 구매할 수 없습니다.\n(열람만 가능)');
+          } else {
+            alert('현재 회원 등급에서 구매할 수 없는 상품이 포함되어 있습니다.\n상품 구성을 다시 확인해주세요.');
+          }
           return;
         }
         if (!canOrder) {
@@ -466,6 +482,8 @@
           if (!canPurchase(mg, it.target_grade || 'all')) {
             if (mg === '도매회원' && (it.target_grade || 'all') === 'all') {
               alert(`도매회원은 일반상품("${it.product_name}")을 구매할 수 없습니다.\n도매전용관 상품만 구매 가능합니다.`);
+            } else if (mg === '도매회원' && (it.target_grade || 'all') === 'band') {
+              alert(`도매회원은 밴드전용 상품("${it.product_name}")을 구매할 수 없습니다.\n(열람만 가능)`);
             } else {
               alert(`현재 등급에서는 "${it.product_name}"을(를) 구매할 수 없습니다.`);
             }

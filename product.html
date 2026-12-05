@@ -63,7 +63,7 @@
   <script>
     const params = new URLSearchParams(location.search);
     const id = params.get('id');
-    // ⭐ [핵심 수정] band 등급 5% 할인 적용
+    // ⭐ band 등급 5% 할인 적용
     const TARGET_DISCOUNT = { 'all': 0, 'wholesale': 50, 'vip': 30, 'band': 5 };
     const TARGET_SHIPPING = {
       'all':       { method: '택배', feeType: 'setting' },
@@ -81,14 +81,14 @@
     function isNewProduct(p) { if (!p || !p.created_at) return false; const c = new Date(p.created_at).getTime(); return !isNaN(c) && (Date.now() - c) < 7*24*60*60*1000; }
     function shouldHidePrice(p) { return !isLoggedIn() && isNewProduct(p); }
 
-    // ⭐ 도매회원은 일반상품(all) 구매 불가 (열람만 가능)
+    // ⭐ [수정] 밴드전용: 도매회원은 구매 불가 (열람만 가능)
     function canPurchase(memberGrade, targetGrade) {
       const g = memberGrade || '일반회원';
       const tg = targetGrade || 'all';
       if (tg === 'all') return g === '일반회원' || g === 'VIP회원';
       if (tg === 'wholesale') return g === '도매회원';
       if (tg === 'vip') return g === 'VIP회원';
-      if (tg === 'band') return true; // 밴드전용은 누구나 구매 가능
+      if (tg === 'band') return g !== '도매회원'; // ⭐ 도매회원만 차단 (일반/VIP/비회원 구매 가능)
       return false;
     }
 
@@ -224,9 +224,14 @@
         ? `<div style="background:#1a1a1a; border:1px solid #333; border-radius:8px; padding:14px 16px; margin:0 0 16px; display:flex; align-items:center; gap:10px;"><span style="font-size:24px;">🔒</span><div><div style="color:#e5e7eb; font-weight:700; font-size:15px;">로그인 후 가격 확인 가능</div><a href="login.html" style="display:inline-block; margin-top:8px; padding:6px 12px; background:#e5e7eb; color:#111; text-decoration:none; border-radius:6px; font-size:13px; font-weight:600;">로그인 →</a></div></div>`
         : `<div style="margin:0 0 8px;">${discountInfo}<p style="color:#ef4444; font-weight:700; font-size:24px; margin:0; font-family:'Bahnschrift Light',sans-serif;">${won(pricing.finalPrice)}</p></div>`;
 
+      // ⭐ [수정] 도매회원 + 밴드상품 케이스 분기 추가
       const viewOnlyBanner = !canBuy && !hidePrice ? `
         <div style="margin:0 0 12px; padding:12px 14px; background:#1a1a1a; border:1px dashed #f59e0b; border-radius:8px; font-size:13px; color:#fbbf24; line-height:1.7;">
-          ${memberGrade === '도매회원' ? '<b>도매회원</b>은 일반상품을 <b>열람만</b> 할 수 있으며, 구매는 <b>도매전용관 상품</b>만 가능합니다.' : '현재 등급에서는 이 상품을 구매할 수 없습니다.'}
+          ${memberGrade === '도매회원' && targetGrade === 'band'
+            ? '<b>도매회원</b>은 밴드전용 상품을 <b>열람만</b> 할 수 있으며, 장바구니 담기 및 구매는 불가합니다.'
+            : memberGrade === '도매회원'
+            ? '<b>도매회원</b>은 일반상품을 <b>열람만</b> 할 수 있으며, 구매는 <b>도매전용관 상품</b>만 가능합니다.'
+            : '현재 등급에서는 이 상품을 구매할 수 없습니다.'}
         </div>` : '';
 
       const sizeDetailHtml = buildSizeDetailHtml(data.size_detail);
@@ -380,6 +385,7 @@
       el.innerHTML = `상품: ${won(sub)}<br>배송비: ${pricing.shippingLabel} (${pricing.shippingMethod})<br><span style="font-size:17px;">합계: ${won(sub + pricing.shippingFee)}</span>`;
     }
 
+    // ⭐ [핵심 수정] 장바구니 담기는 수량 무관, 바로구매만 최소수량 검증
     function handleOrder(mode) {
       const p = currentProduct;
       if (!p) return;
@@ -387,13 +393,23 @@
       const memberGrade = getMember()?.grade || '일반회원';
       const tg = p.target_grade || 'all';
       if (!canPurchase(memberGrade, tg)) {
-        if (tg === 'all' && memberGrade === '도매회원') { alert('도매회원은 일반상품을 구매할 수 없습니다.\n도매전용관 상품만 구매 가능합니다.'); return; }
-        alert('현재 등급에서는 이 상품을 구매할 수 없습니다.'); return;
+        if (tg === 'all' && memberGrade === '도매회원') {
+          alert('도매회원은 일반상품을 구매할 수 없습니다.\n도매전용관 상품만 구매 가능합니다.');
+          return;
+        }
+        if (tg === 'band' && memberGrade === '도매회원') {
+          alert('도매회원은 밴드전용 상품을 구매할 수 없습니다.\n(열람만 가능)');
+          return;
+        }
+        alert('현재 등급에서는 이 상품을 구매할 수 없습니다.');
+        return;
       }
       if (selectedItems.length === 0) { alert('옵션을 선택해주세요.'); return; }
 
       const totalQty = selectedItems.reduce((s, it) => s + it.qty, 0);
-      if (totalQty < MIN_QTY) {
+
+      // ⭐ [핵심 수정] 바로구매(single)에만 최소수량 검증 적용
+      if (mode === 'single' && totalQty < MIN_QTY) {
         alert(`최소 주문 수량은 ${MIN_QTY}개 입니다.`);
         return;
       }
@@ -401,6 +417,7 @@
       const pricing = getPricing(p);
       const unitPrice = pricing.finalPrice;
 
+      // [장바구니] 로그인 필수 (수량 무관)
       if (mode === 'cart') {
         if (!isLoggedIn()) {
           if (confirm('로그인 후 장바구니를 이용할 수 있습니다.\n지금 로그인하시겠어요?')) {
@@ -429,6 +446,7 @@
         return;
       }
 
+      // [바로 구매] 로그인 없이도 가능
       if (mode === 'single') {
         const orderItems = selectedItems.map(sel => ({
           product_id: p.id, product_code: p.product_code || '', product_name: p.name,

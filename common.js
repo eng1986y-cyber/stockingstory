@@ -133,7 +133,7 @@ function addToCartWithAuth(item) {
   return { ok: true, cart };
 }
 
-// ⭐ [수정] 밴드전용 등급 지원
+// ⭐ [수정] 밴드전용: 도매회원은 구매 불가 (열람만 가능)
 function canAccessWholesale(memberGrade) { return memberGrade === '도매회원'; }
 function canAccessVip(memberGrade) { return memberGrade === 'VIP회원'; }
 function canPurchaseProduct(memberGrade, targetGrade) {
@@ -141,7 +141,7 @@ function canPurchaseProduct(memberGrade, targetGrade) {
   const tg = targetGrade || 'all';
   if (tg === 'wholesale') return g === '도매회원';
   if (tg === 'vip') return g === 'VIP회원';
-  if (tg === 'band') return true; // ⭐ 밴드전용: 로그인 여부/등급 무관하게 구매 가능
+  if (tg === 'band') return g !== '도매회원'; // ⭐ 도매회원만 차단 (일반/VIP/비회원 구매 가능)
   return g === '일반회원' || g === 'VIP회원';
 }
 function getMemberGrade() {
