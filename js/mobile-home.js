@@ -1,9 +1,5 @@
 // ============================================================
-// mobile-home.js — 모바일 홈 대시보드 (4개 핵심 메뉴 요약)
-// 의존: config.js(db), utils.js(esc, won, formatKST),
-//       visitor-stats.js(window.loadVisitorStats),
-//       orders.js(loadOrders), coupons.js(loadCouponsAndMembers),
-//       notices.js(loadNoticeAdminList, loadBoardAdminList)
+// mobile-home.js — 모바일 홈 대시보드 (방문자/주문/쿠폰/공지)
 // ============================================================
 
 (function () {
@@ -12,10 +8,6 @@
   const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
   let mobileHomeLoaded = false;
 
-  // ─────────────────────────────────────────────
-  // 1) 방문자 통계 — visitor-stats.js의 loadVisitorStats 재사용
-  //    단, 대상 엘리먼트가 #stat-today 등이므로 모바일용으로 직접 조회
-  // ─────────────────────────────────────────────
   function kstDateStr(offsetDays = 0) {
     const now = new Date();
     now.setDate(now.getDate() + offsetDays);
@@ -25,6 +17,17 @@
     }).formatToParts(now);
     const get = (t) => parts.find(p => p.type === t)?.value || '00';
     return `${get('year')}-${get('month')}-${get('day')}`;
+  }
+
+  function esc(s) {
+    if (window.esc) return window.esc(s);
+    return String(s ?? '').replace(/[&<>"']/g, m => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[m]));
+  }
+  function setText(id, v) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = v;
   }
 
   async function loadMobileVisitors() {
@@ -46,9 +49,6 @@
     }
   }
 
-  // ─────────────────────────────────────────────
-  // 2) 신규 주문 — orders 테이블에서 최근 5건
-  // ─────────────────────────────────────────────
   async function loadMobileOrders() {
     const el = document.getElementById('m-recent-orders');
     if (!el) return;
@@ -65,19 +65,13 @@
         el.innerHTML = '<div class="m-empty">신규 주문이 없습니다.</div>';
         return;
       }
-
-      // 주문번호 기준 그룹핑 (orders.js 로직 축약)
       const groups = new Map();
       data.forEach(o => {
         const key = o.order_number || `single_${o.id}`;
         if (!groups.has(key)) {
           groups.set(key, {
-            orderNumber: key,
-            first: o,
-            totalPrice: 0,
-            totalQty: 0,
-            itemCount: 0,
-            isDeleted: false,
+            orderNumber: key, first: o,
+            totalPrice: 0, totalQty: 0, itemCount: 0, isDeleted: false,
           });
         }
         const g = groups.get(key);
@@ -86,15 +80,13 @@
         g.itemCount += 1;
         if (o.is_deleted) g.isDeleted = true;
       });
-
       const list = Array.from(groups.values()).slice(0, 5);
-
       el.innerHTML = list.map(g => {
         const f = g.first;
         const name = esc(f.customer_name || '이름없음');
-        const price = won ? won(g.totalPrice) : g.totalPrice.toLocaleString() + '원';
+        const price = window.won ? window.won(g.totalPrice) : g.totalPrice.toLocaleString() + '원';
         const status = esc(f.status || '주문접수');
-        const time = formatKST ? formatKST(f.created_at) : '';
+        const time = window.formatKST ? window.formatKST(f.created_at) : '';
         return `
           <div class="m-item m-order">
             <div class="m-item-main">
@@ -111,9 +103,6 @@
     }
   }
 
-  // ─────────────────────────────────────────────
-  // 3) 쿠폰 — coupons 테이블 최근 5건
-  // ─────────────────────────────────────────────
   async function loadMobileCoupons() {
     const el = document.getElementById('m-recent-coupons');
     if (!el) return;
@@ -152,9 +141,6 @@
     }
   }
 
-  // ─────────────────────────────────────────────
-  // 4) 공지/게시판 — notices 테이블 최근 5건
-  // ─────────────────────────────────────────────
   async function loadMobileNotices() {
     const el = document.getElementById('m-recent-notices');
     if (!el) return;
@@ -162,7 +148,6 @@
     const c = window.db || window.supabaseClient;
     if (!c) { el.innerHTML = '<div class="m-empty">DB 연결 실패</div>'; return; }
     try {
-      // notices.js와 동일한 테이블 후보
       let rows = null;
       for (const t of ['notices', 'notice']) {
         const r = await c.from(t).select('*').order('created_at', { ascending: false }).limit(5);
@@ -174,7 +159,7 @@
       }
       el.innerHTML = rows.map(n => {
         const title = esc(n.title || '제목 없음');
-        const time = formatKST ? formatKST(n.created_at) : '';
+        const time = window.formatKST ? window.formatKST(n.created_at) : '';
         return `
           <div class="m-item m-notice">
             <div class="m-item-main">
@@ -190,23 +175,6 @@
     }
   }
 
-  // ─────────────────────────────────────────────
-  // 유틸
-  // ─────────────────────────────────────────────
-  function setText(id, v) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = v;
-  }
-  function esc(s) {
-    if (window.esc) return window.esc(s);
-    return String(s ?? '').replace(/[&<>"']/g, m => ({
-      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-    }[m]));
-  }
-
-  // ─────────────────────────────────────────────
-  // 전체 로드
-  // ─────────────────────────────────────────────
   async function loadMobileHome() {
     await Promise.all([
       loadMobileVisitors(),
@@ -217,9 +185,6 @@
     mobileHomeLoaded = true;
   }
 
-  // ─────────────────────────────────────────────
-  // "전체보기 →" 버튼 → 해당 탭으로 이동
-  // ─────────────────────────────────────────────
   function bindMoreButtons() {
     document.querySelectorAll('.m-more-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -231,16 +196,13 @@
     });
   }
 
-  // ─────────────────────────────────────────────
-  // 초기화 & 탭 전환 감지
-  // ─────────────────────────────────────────────
-  document.addEventListener('DOMContentLoaded', () => {
+  function boot() {
     bindMoreButtons();
 
-    // admin-screen이 보이면(로그인 성공) 모바일 홈 로드
     const adminScreen = document.getElementById('admin-screen');
     if (!adminScreen) return;
 
+    // 로그인 후 admin-screen 보이면 모바일 홈 로드
     const observer = new MutationObserver(() => {
       if (adminScreen.style.display !== 'none' && isMobile() && !mobileHomeLoaded) {
         loadMobileHome();
@@ -248,12 +210,12 @@
     });
     observer.observe(adminScreen, { attributes: true, attributeFilter: ['style'] });
 
-    // 이미 로그인된 상태로 진입한 경우
+    // 이미 로그인된 상태
     if (adminScreen.style.display !== 'none' && isMobile()) {
       loadMobileHome();
     }
 
-    // 탭 클릭 시 모바일 홈이면 데이터 새로고침
+    // 홈 탭 클릭 시 새로고침
     document.querySelectorAll('.admin-tabbar .nav-item').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.dataset.tab === 'mobile-home' && isMobile()) {
@@ -261,8 +223,13 @@
         }
       });
     });
-  });
+  }
 
-  // 전역 노출 (디버깅용)
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
   window.loadMobileHome = loadMobileHome;
 })();
