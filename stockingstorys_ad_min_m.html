@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>관리자 모바일 - STK스토리 심플라이프</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0;
+  background: #f4f6f8;
+  color: #1f2937;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
+  font-size: 14px;
+}
+button, input, select, textarea { font-family: inherit; }
+
+/* ============ 로그인 화면 ============ */
+#login-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+.login-box {
+  width: 100%;
+  max-width: 360px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 28px 22px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.06);
+}
+.login-box h1 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #111827;
+}
+.login-box p.sub {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 0 0 22px;
+}
+.login-box input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 10px;
+  background: #fff;
+  color: #111827;
+}
+.login-box input:focus { outline: none; border-color: #111827; }
+.login-box button {
+  width: 100%;
+  padding: 13px;
+  background: #111827;
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.login-box button:active { opacity: .85; }
+#login-msg {
+  margin-top: 12px;
+  font-size: 12px;
+  text-align: center;
+  min-height: 16px;
+  font-weight: 600;
+}
+#login-msg.error { color: #dc2626; }
+#login-msg.success { color: #059669; }
+
+/* ============ 관리자 화면 ============ */
+#admin-screen { display: none; min-height: 100vh; padding-bottom: 70px; }
+
+.top-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #111827;
+  color: #fff;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.top-header .logo {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.top-header .logout-btn {
+  background: rgba(255,255,255,.15);
+  color: #fff;
+  border: 0;
+  padding: 7px 13px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.top-header .logout-btn:active { background: rgba(255,255,255,.25); }
+
+.tabbar {
+  position: sticky;
+  top: 48px;
+  z-index: 99;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.tabbar::-webkit-scrollbar { display: none; }
+.tabbar button {
+  flex: 1 0 auto;
+  min-width: 75px;
+  padding: 13px 10px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b7280;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tabbar button.active {
+  color: #111827;
+  border-bottom-color: #111827;
+}
+
+.content { padding: 14px; }
+
+.section { display: none; }
+.section.active { display: block; }
+
+.page-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 4px;
+}
+.page-sub {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 0 0 14px;
+}
+
+/* ============ 카드 ============ */
+.card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.card-title { font-size: 14px; font-weight: 700; color: #111827; }
+.more-btn {
+  background: none;
+  border: 0;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+/* ============ 방문자 통계 ============ */
+.stats-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat-box {
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 14px 6px;
+  text-align: center;
+}
+.stat-label { font-size: 11px; color: #6b7280; margin-bottom: 6px; }
+.stat-val { font-size: 22px; font-weight: 800; line-height: 1.2; }
+.stat-val.blue   { color: #2563eb; }
+.stat-val.green  { color: #059669; }
+.stat-val.purple { color: #7c3aed; }
+
+/* ============ 리스트 아이템 ============ */
+.m-list { display: flex; flex-direction: column; gap: 8px; }
+.m-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  border-left: 3px solid #3b82f6;
+  font-size: 13px;
+}
+.m-item.order  { border-left-color: #059669; }
+.m-item.coupon { border-left-color: #f59e0b; }
+.m-item.notice { border-left-color: #7c3aed; }
+.m-item-main { flex: 1; min-width: 0; overflow: hidden; }
+.m-item-title {
+  font-weight: 600;
+  color: #111827;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-item-sub {
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #374151;
+  flex-shrink: 0;
+}
+.badge.green { background: #dcfce7; color: #166534; }
+.badge.red   { background: #fee2e2; color: #991b1b; }
+.badge.blue  { background: #dbeafe; color: #1e40af; }
+.badge.amber { background: #fef3c7; color: #92400e; }
+.empty { text-align: center; color: #9ca3af; font-size: 12px; padding: 16px; }
+
+/* ============ 주문 상세 ============ */
+.order-item {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.order-item.deleted {
+  border: 2px solid #f59e0b;
+  background: #fffbeb;
+}
+.order-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.order-num { color: #1976d2; font-weight: 700; font-size: 13px; }
+.order-strong { font-weight: 600; color: #111827; font-size: 13px; }
+.order-muted { color: #9ca3af; font-size: 11px; }
+.order-price { color: #e53935; font-weight: 700; font-size: 14px; }
+.order-info {
+  font-size: 12px;
+  color: #4b5563;
+  line-height: 1.8;
+}
+.order-info b { color: #111827; }
+.order-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.order-actions button {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-edit   { background: #f59e0b; color: #fff; }
+.btn-excel  { background: #1d6f42; color: #fff; }
+.btn-print  { background: #2563eb; color: #fff; }
+.btn-del    { background: #dc2626; color: #fff; }
+.btn-restore{ background: #059669; color: #fff; }
+.btn-primary{ background: #111827; color: #fff; }
+.btn-success{ background: #059669; color: #fff; }
+.btn-secondary { background: #fff; color: #374151; border: 1px solid #e5e7eb; }
+
+/* ============ 검색 / 필터 ============ */
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.search-row input {
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+  color: #111827;
+  width: 100%;
+}
+.search-row input:focus { outline: none; border-color: #111827; }
+.search-row button {
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+/* ============ 폼 ============ */
+.form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.form-row label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #374151;
+}
+.form-row input,
+.form-row select,
+.form-row textarea {
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #fff;
+  color: #111827;
+  width: 100%;
+}
+.form-row input:focus,
+.form-row select:focus,
+.form-row textarea:focus { outline: none; border-color: #111827; }
+.form-row textarea { resize: vertical; min-height: 100px; }
+.form-submit {
+  width: 100%;
+  padding: 12px;
+  background: #059669;
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 4px;
+}
+.form-submit:active { opacity: .85; }
+.msg {
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 8px;
+  min-height: 16px;
+}
+.msg.error { color: #dc2626; }
+.msg.success { color: #059669; }
+
+/* ============ 공지/게시판 ============ */
+.subtab-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.subtab-row button {
+  flex: 1;
+  padding: 11px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  color: #374151;
+  cursor: pointer;
+}
+.subtab-row button.active {
+  background: #111827;
+  color: #fff;
+  border-color: #111827;
+}
+
+/* ============ 모달 ============ */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.55);
+  z-index: 999;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-backdrop.show { display: flex; }
+.modal-box {
+  background: #fff;
+  width: 100%;
+  max-height: 92vh;
+  border-radius: 16px 16px 0 0;
+  padding: 16px;
+  overflow-y: auto;
+  animation: slideUp .2s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  position: sticky;
+  top: -16px;
+  background: #fff;
+  padding: 8px 0;
+  z-index: 2;
+}
+.modal-head h2 {
+  margin: 0;
+  font-size: 16px;
+  color: #111827;
+}
+.modal-close {
+  background: none;
+  border: 0;
+  font-size: 26px;
+  color: #6b7280;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 4px;
+}
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  position: sticky;
+  bottom: -16px;
+  background: #fff;
+  padding: 10px 0;
+}
+.modal-actions button {
+  flex: 1;
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ============ 로딩 ============ */
+.loading {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 13px;
+  padding: 20px;
+}
+
+/* ============ 상단 새로고침 버튼 ============ */
+.refresh-btn {
+  background: none;
+  border: 0;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 로그인 화면 ============ -->
+<div id="login-screen">
+  <div class="login-box">
+    <h1>관리자 로그인</h1>
+    <p class="sub">모바일 관리자 페이지</p>
+    <form id="login-form">
+      <input name="email" type="email" placeholder="이메일" required autocomplete="email">
+      <input name="password" type="password" placeholder="비밀번호" required autocomplete="current-password">
+      <button type="submit">로그인</button>
+    </form>
+    <p id="login-msg"></p>
+  </div>
+</div>
+
+<!-- ============ 관리자 화면 ============ -->
+<div id="admin-screen">
+  <div class="top-header">
+    <span class="logo">ADMIN · MOBILE</span>
+    <button id="logout-btn" class="logout-btn">로그아웃</button>
+  </div>
+
+  <div class="tabbar">
+    <button class="tab-btn active" data-tab="home">홈</button>
+    <button class="tab-btn" data-tab="orders">주문</button>
+    <button class="tab-btn" data-tab="coupons">쿠폰</button>
+    <button class="tab-btn" data-tab="notices">공지/게시판</button>
+  </div>
+
+  <div class="content">
+
+    <!-- ============ 홈 (4개 핵심 요약) ============ -->
+    <div id="tab-home" class="section active">
+      <h1 class="page-title">관리자 홈</h1>
+      <p class="page-sub">핵심 4가지를 한눈에 확인하세요</p>
+
+      <!-- 1. 방문자 통계 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">📊 방문자 통계</span>
+          <button class="refresh-btn" id="refresh-home-btn">새로고침</button>
+        </div>
+        <div class="stats-3">
+          <div class="stat-box">
+            <div class="stat-label">오늘</div>
+            <div class="stat-val blue" id="m-stat-today">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">어제</div>
+            <div class="stat-val green" id="m-stat-yesterday">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">전체</div>
+            <div class="stat-val purple" id="m-stat-total">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 신규 주문 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">🛒 신규 주문</span>
+          <button class="more-btn" data-goto="orders">전체보기 →</button>
+        </div>
+        <div id="m-recent-orders" class="m-list">
+          <div class="empty">로딩중...</div>
+        </div>
+      </div>
+
+      <!-- 3. 쿠폰 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">🎟️ 쿠폰 관리</span>
+          <button class="more-btn" data-goto="coupons">전체보기 →</button>
+        </div>
+        <div id="m-recent-coupons" class="m-list">
+          <div class="empty">로딩중...</div>
+        </div>
+      </div>
+
+      <!-- 4. 공지/게시판 -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">📢 공지 / 게시판</span>
+          <button class="more-btn" data-goto="notices">전체보기 →</button>
+        </div>
+        <div id="m-recent-notices" class="m-list">
+          <div class="empty">로딩중...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 주문 ============ -->
+    <div id="tab-orders" class="section">
+      <h1 class="page-title">주문 관리</h1>
+      <p class="page-sub">주문 내역 확인 및 수정 / 삭제</p>
+
+      <div class="search-row">
+        <input id="order-search" placeholder="주문번호 / 구매자 / 연락처">
+        <button id="order-search-btn" class="btn-primary">검색</button>
+        <button id="order-reset-btn" class="btn-secondary">전체</button>
+      </div>
+
+      <div id="order-list" class="loading">탭을 열면 로드됩니다.</div>
+    </div>
+
+    <!-- ============ 쿠폰 ============ -->
+    <div id="tab-coupons" class="section">
+      <h1 class="page-title">쿠폰 관리</h1>
+      <p class="page-sub">회원별 쿠폰 발급 및 관리</p>
+
+      <div class="card" style="background:#fef3c7; border:2px solid #f59e0b;">
+        <div class="card-title" style="color:#92400e; margin-bottom:12px;">새 쿠폰 발급</div>
+        <form id="coupon-form">
+          <div class="form-row">
+            <label>회원</label>
+            <select id="coupon-member" required>
+              <option value="">회원 선택...</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>할인 유형</label>
+            <select id="coupon-type">
+              <option value="percent">% 할인</option>
+              <option value="fixed">원 할인</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>할인값</label>
+            <input id="coupon-value" type="number" min="1" value="10" required>
+          </div>
+          <div class="form-row">
+            <label>유효기간(일)</label>
+            <input id="coupon-days" type="number" min="1" value="30" required>
+          </div>
+          <div class="form-row">
+            <label>쿠폰명</label>
+            <input id="coupon-name" placeholder="예: 감사 쿠폰">
+          </div>
+          <button type="submit" class="form-submit">발급하기</button>
+          <p id="coupon-msg" class="msg"></p>
+        </form>
+      </div>
+
+      <h2 style="font-size:14px; color:#111827; margin:16px 0 10px;">발급된 쿠폰</h2>
+      <div id="coupon-list" class="loading">탭을 열면 로드됩니다.</div>
+    </div>
+
+    <!-- ============ 공지/게시판 ============ -->
+    <div id="tab-notices" class="section">
+      <h1 class="page-title">공지 / 게시판</h1>
+      <p class="page-sub">공지사항 등록·수정·삭제 / 회원 게시판 관리</p>
+
+      <div class="subtab-row">
+        <button class="subtab-btn active" data-subtab="notice">공지사항</button>
+        <button class="subtab-btn" data-subtab="board">회원 게시판</button>
+      </div>
+
+      <div id="notice-subsection">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:10px;">새 공지사항 등록</div>
+          <form id="notice-form">
+            <div class="form-row">
+              <label>제목</label>
+              <input id="notice-title" required maxlength="100">
+            </div>
+            <div class="form-row">
+              <label>내용</label>
+              <textarea id="notice-content" required></textarea>
+            </div>
+            <button type="submit" class="form-submit">공지 등록</button>
+            <p id="notice-msg" class="msg"></p>
+          </form>
+        </div>
+
+        <h2 style="font-size:14px; color:#111827; margin:16px 0 10px;">
+          등록된 공지사항 <span id="notice-count" style="font-size:12px; color:#9ca3af; font-weight:400;"></span>
+        </h2>
+        <div id="notice-list" class="loading">로딩중...</div>
+      </div>
+
+      <div id="board-subsection" style="display:none;">
+        <h2 style="font-size:14px; color:#111827; margin:0 0 10px;">
+          회원 게시글 <span id="board-count" style="font-size:12px; color:#9ca3af; font-weight:400;"></span>
+        </h2>
+        <div id="board-list" class="loading">로딩중...</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============ 주문 상세 모달 ============ -->
+<div id="order-modal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="order-modal-title">주문 상세</h2>
+      <button class="modal-close" id="order-modal-close">×</button>
+    </div>
+    <div id="order-modal-body"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ============================================================
+  // Supabase 설정 (기존 config.js와 동일한 값)
+  // ============================================================
+  const SUPABASE_URL = "https://alpdhgcipjeekzrpxlbh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_OVbjUaCErU6bscQ3XSLDgA_p7MtTWya";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // ============================================================
+  // 유틸
+  // ============================================================
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[m]));
+  const won = (n) => Number(n || 0).toLocaleString() + '원';
+  function fmtKST(iso, opts) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (opts && opts.dateOnly) {
+        return new Intl.DateTimeFormat('ko-KR', {
+          timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).format(d);
+      }
+      return new Intl.DateTimeFormat('ko-KR', {
+        timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit'
+      }).format(d);
+    } catch { return iso; }
+  }
+  function kstDateStr(offset = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    const p = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).formatToParts(d);
+    const g = (t) => p.find(x => x.type === t)?.value || '00';
+    return `${g('year')}-${g('month')}-${g('day')}`;
+  }
+
+  // ============================================================
+  // 1. 로그인
+  // ============================================================
+  const loginScreen = $('login-screen');
+  const adminScreen = $('admin-screen');
+  const loginForm = $('login-form');
+  const loginMsg = $('login-msg');
+
+  async function checkSession() {
+    const { data: { session } } = await db.auth.getSession();
+    if (session) showAdmin(); else showLogin();
+  }
+
+  function showLogin() {
+    loginScreen.style.display = 'flex';
+    adminScreen.style.display = 'none';
+  }
+
+  function showAdmin() {
+    loginScreen.style.display = 'none';
+    adminScreen.style.display = 'block';
+    loadHomeData();
+  }
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginMsg.className = '';
+    loginMsg.textContent = '로그인 중...';
+    const { error } = await db.auth.signInWithPassword({
+      email: loginForm.email.value.trim(),
+      password: loginForm.password.value
+    });
+    if (error) {
+      loginMsg.className = 'error';
+      loginMsg.textContent = error.message;
+    } else {
+      loginMsg.textContent = '';
+      showAdmin();
+    }
+  });
+
+  $('logout-btn').addEventListener('click', async () => {
+    await db.auth.signOut();
+    showLogin();
+  });
+
+  // ============================================================
+  // 2. 탭 전환
+  // ============================================================
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      btn.classList.add('active');
+      $('tab-' + btn.dataset.tab).classList.add('active');
+      window.scrollTo(0, 0);
+
+      const tab = btn.dataset.tab;
+      if (tab === 'home') loadHomeData();
+      if (tab === 'orders') loadOrders();
+      if (tab === 'coupons') loadCouponsTab();
+      if (tab === 'notices') loadNoticeList();
+    });
+  });
+
+  // 홈 카드의 "전체보기 →"
+  document.querySelectorAll('.more-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.goto;
+      const tabBtn = document.querySelector(`.tab-btn[data-tab="${target}"]`);
+      if (tabBtn) tabBtn.click();
+    });
+  });
+
+  $('refresh-home-btn').addEventListener('click', loadHomeData);
+
+  // ============================================================
+  // 3. 홈 데이터 (방문자 / 주문 / 쿠폰 / 공지)
+  // ============================================================
+  async function loadHomeData() {
+    await Promise.all([
+      loadHomeVisitors(),
+      loadHomeOrders(),
+      loadHomeCoupons(),
+      loadHomeNotices()
+    ]);
+  }
+
+  async function loadHomeVisitors() {
+    try {
+      const today = kstDateStr(0);
+      const yest = kstDateStr(-1);
+      const [r1, r2, r3] = await Promise.all([
+        db.from('visitor_logs').select('*', { count: 'exact', head: true }).eq('visit_date', today),
+        db.from('visitor_logs').select('*', { count: 'exact', head: true }).eq('visit_date', yest),
+        db.from('visitor_logs').select('*', { count: 'exact', head: true })
+      ]);
+      $('m-stat-today').textContent = (r1.count ?? 0).toLocaleString();
+      $('m-stat-yesterday').textContent = (r2.count ?? 0).toLocaleString();
+      $('m-stat-total').textContent = (r3.count ?? 0).toLocaleString();
+    } catch (e) {
+      console.error('visitor error:', e);
+    }
+  }
+
+  async function loadHomeOrders() {
+    const el = $('m-recent-orders');
+    el.innerHTML = '<div class="empty">로딩중...</div>';
+    try {
+      const { data, error } = await db.from('orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      if (!data || !data.length) {
+        el.innerHTML = '<div class="empty">신규 주문이 없습니다.</div>';
+        return;
+      }
+      // 주문번호 기준 그룹핑
+      const groups = new Map();
+      data.forEach(o => {
+        const key = o.order_number || `single_${o.id}`;
+        if (!groups.has(key)) {
+          groups.set(key, {
+            orderNumber: key, first: o,
+            totalPrice: 0, totalQty: 0, isDeleted: false
+          });
+        }
+        const g = groups.get(key);
+        g.totalPrice += Number(o.total_price || 0);
+        g.totalQty += Number(o.quantity || 0);
+        if (o.is_deleted) g.isDeleted = true;
+      });
+      const list = Array.from(groups.values()).slice(0, 5);
+      el.innerHTML = list.map(g => {
+        const f = g.first;
+        return `
+          <div class="m-item order">
+            <div class="m-item-main">
+              <div class="m-item-title">${esc(g.orderNumber)} · ${esc(f.customer_name || '이름없음')}</div>
+              <div class="m-item-sub">${esc(f.status || '주문접수')} · 총 ${g.totalQty}개 · ${won(g.totalPrice)}</div>
+              <div class="m-item-sub">${esc(fmtKST(f.created_at))}</div>
+            </div>
+            ${g.isDeleted ? '<span class="badge red">삭제</span>' : ''}
+          </div>
+        `;
+      }).join('');
+    } catch (e) {
+      console.error('orders error:', e);
+      el.innerHTML = '<div class="empty">주문 로드 실패</div>';
+    }
+  }
+
+  async function loadHomeCoupons() {
+    const el = $('m-recent-coupons');
+    el.innerHTML = '<div class="empty">로딩중...</div>';
+    try {
+      const { data, error } = await db.from('coupons')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(5);
+      if (error) throw error;
+      if (!data || !data.length) {
+        el.innerHTML = '<div class="empty">발급된 쿠폰이 없습니다.</div>';
+        return;
+      }
+      el.innerHTML = data.map(c => {
+        const label = c.type === 'percent'
+          ? `${c.discount_value}% 할인`
+          : `${Number(c.discount_value).toLocaleString()}원 할인`;
+        return `
+          <div class="m-item coupon">
+            <div class="m-item-main">
+              <div class="m-item-title">${esc(c.name || '이름없음')}</div>
+              <div class="m-item-sub">${esc(label)} · ${esc(c.code || '')}</div>
+            </div>
+            <span class="badge ${c.is_used ? 'red' : 'green'}">
+              ${c.is_used ? '사용됨' : '사용가능'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    } catch (e) {
+      console.error('coupons error:', e);
+      el.innerHTML = '<div class="empty">쿠폰 로드 실패</div>';
+    }
+  }
+
+  async function loadHomeNotices() {
+    const el = $('m-recent-notices');
+    el.innerHTML = '<div class="empty">로딩중...</div>';
+    try {
+      let rows = null;
+      for (const t of ['notices', 'notice']) {
+        const r = await db.from(t).select('*').order('created_at', { ascending: false }).limit(5);
+        if (!r.error) { rows = r.data || []; break; }
+      }
+      if (!rows || !rows.length) {
+        el.innerHTML = '<div class="empty">등록된 공지가 없습니다.</div>';
+        return;
+      }
+      el.innerHTML = rows.map(n => `
+        <div class="m-item notice">
+          <div class="m-item-main">
+            <div class="m-item-title">${esc(n.title || '제목 없음')}</div>
+            <div class="m-item-sub">${esc(fmtKST(n.created_at))}</div>
+          </div>
+          <span class="badge blue">공지</span>
+        </div>
+      `).join('');
+    } catch (e) {
+      console.error('notices error:', e);
+      el.innerHTML = '<div class="empty">공지 로드 실패</div>';
+    }
+  }
+
+  // ============================================================
+  // 4. 주문 관리
+  // ============================================================
+  let orderGroups = [];
+  let allOrders = [];
+
+  async function loadOrders() {
+    const el = $('order-list');
+    el.innerHTML = '<div class="loading">로딩 중...</div>';
+    try {
+      const { data, error } = await db.from('orders').select('*')
+        .order('created_at', { ascending: false }).limit(500);
+      if (error) throw error;
+      allOrders = data || [];
+      if (!allOrders.length) {
+        el.innerHTML = '<div class="empty">주문이 없습니다.</div>';
+        orderGroups = [];
+        return;
+      }
+      const groupsMap = new Map();
+      allOrders.forEach(o => {
+        const key = o.order_number || `single_${o.id}`;
+        if (!groupsMap.has(key)) {
+          groupsMap.set(key, {
+            orderNumber: key, first: o, items: [], ids: [],
+            totalPrice: 0, totalQty: 0, isDeleted: false
+          });
+        }
+        const g = groupsMap.get(key);
+        g.items.push(o);
+        g.ids.push(o.id);
+        g.totalPrice += Number(o.total_price || 0);
+        g.totalQty += Number(o.quantity || 0);
+        if (o.is_deleted) g.isDeleted = true;
+      });
+      orderGroups = Array.from(groupsMap.values());
+      renderOrders();
+    } catch (e) {
+      el.innerHTML = '<div class="empty" style="color:#dc2626;">로드 실패: ' + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderOrders() {
+    const el = $('order-list');
+    if (!orderGroups.length) {
+      el.innerHTML = '<div class="empty">주문이 없습니다.</div>';
+      return;
+    }
+    el.innerHTML = orderGroups.map((g, idx) => {
+      const f = g.first;
+      const products = g.items.map(it => `${it.product_name || '상품명 없음'} ×${it.quantity || 1}`).join(' / ');
+      const courier = [...new Set(g.items.map(x => x.courier).filter(Boolean))].join(', ');
+      const tracking = [...new Set(g.items.map(x => x.tracking_number).filter(Boolean))].join(', ');
+      const memo = [...new Set(g.items.map(x => x.memo).filter(Boolean))].join(' / ');
+      return `
+        <div class="order-item ${g.isDeleted ? 'deleted' : ''}">
+          <div class="order-head">
+            <span class="order-num">${esc(g.orderNumber)}</span>
+            <span class="badge blue">${esc(f.status || '주문접수')}</span>
+            ${g.isDeleted ? '<span class="badge amber">사용자 삭제</span>' : ''}
+          </div>
+          <div class="order-info">
+            <div><b>주문자</b> : ${esc(f.customer_name || '-')}　<span style="color:#9ca3af;">${esc(f.customer_phone || '-')}</span></div>
+            <div><b>상품</b> : ${esc(g.items.length > 1 ? `${g.items[0].product_name} 외 ${g.items.length-1}건` : products)}</div>
+            <div><b>금액</b> : <span class="order-price">${won(g.totalPrice)}</span>　<span style="color:#6b7280;">총 ${g.totalQty}개</span></div>
+            <div><b>택배</b> : ${esc(courier || '-')}　<b>운송장</b> : ${esc(tracking || '-')}</div>
+            ${memo ? `<div><b>요청사항</b> : ${esc(memo)}</div>` : ''}
+            <div style="color:#9ca3af; font-size:11px;">주문일시: ${esc(fmtKST(f.created_at))}</div>
+          </div>
+          <div class="order-actions">
+            <button class="btn-edit" data-edit="${idx}">주문 상세</button>
+            ${g.isDeleted ? `<button class="btn-restore" data-restore="${idx}">복구</button>` : ''}
+            <button class="btn-del" data-del="${idx}">삭제</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // 이벤트 바인딩
+    el.querySelectorAll('[data-edit]').forEach(btn => {
+      btn.addEventListener('click', () => openOrderDetail(orderGroups[Number(btn.dataset.edit)]));
+    });
+    el.querySelectorAll('[data-restore]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const g = orderGroups[Number(btn.dataset.restore)];
+        if (!g || !confirm(`주문 ${g.orderNumber}을(를) 복구할까요?`)) return;
+        const { error } = await db.from('orders').update({ is_deleted: false }).in('id', g.ids);
+        if (error) alert('복구 실패: ' + error.message);
+        else { alert('복구되었습니다.'); loadOrders(); }
+      });
+    });
+    el.querySelectorAll('[data-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const g = orderGroups[Number(btn.dataset.del)];
+        if (!g || !confirm(`주문 ${g.orderNumber}을(를) 삭제 표시할까요?\n(데이터는 보존됩니다)`)) return;
+        const { error } = await db.from('orders').update({ is_deleted: true }).in('id', g.ids);
+        if (error) alert('삭제 실패: ' + error.message);
+        else { alert('삭제 표시했습니다.'); loadOrders(); }
+      });
+    });
+  }
+
+  // 주문 상세 모달
+  function openOrderDetail(g) {
+    if (!g) return;
+    const modal = $('order-modal');
+    const title = $('order-modal-title');
+    const body = $('order-modal-body');
+    const f = g.first;
+
+    title.textContent = g.orderNumber;
+
+    body.innerHTML = `
+      <div class="form-row">
+        <label>주문 상태</label>
+        <select id="od-status">
+          ${['주문접수','입금대기','결제완료','상품준비중','배송준비중','배송중','배송완료','취소요청','취소완료']
+            .map(s => `<option value="${s}" ${s === (f.status || '주문접수') ? 'selected' : ''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-row">
+        <label>택배사</label>
+        <input id="od-courier" value="${esc(f.courier || '')}" placeholder="예: CJ대한통운">
+      </div>
+      <div class="form-row">
+        <label>운송장 번호</label>
+        <input id="od-tracking" value="${esc(f.tracking_number || '')}" placeholder="운송장 번호">
+      </div>
+      <div class="form-row">
+        <label>요청사항 / 메모</label>
+        <textarea id="od-memo">${esc(f.memo || '')}</textarea>
+      </div>
+
+      <h3 style="font-size:13px; margin:16px 0 10px; color:#111827;">주문 상품 (${g.items.length}건)</h3>
+      ${g.items.map(it => `
+        <div class="card" style="padding:10px; margin-bottom:8px; background:#f9fafb;">
+          <div style="font-weight:600; font-size:13px; margin-bottom:4px;">${esc(it.product_name || '상품명 없음')}</div>
+          <div style="font-size:11px; color:#6b7280; line-height:1.6;">
+            제품번호: ${esc(it.product_code || '-')}<br>
+            ${[it.selected_color, it.selected_size, it.selected_hem, it.selected_other].filter(Boolean).join(' / ') || '옵션 없음'}<br>
+            수량: ${it.quantity || 1}개 · 금액: ${won(it.total_price)}
+          </div>
+        </div>
+      `).join('')}
+
+      <div class="form-row">
+        <label>배송지 주소</label>
+        <textarea id="od-address" placeholder="주소">${esc([f.postcode, f.address, f.address_detail].filter(Boolean).join(' '))}</textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-secondary" id="od-cancel">닫기</button>
+        <button class="btn-primary" id="od-save">저장</button>
+      </div>
+    `;
+
+    modal.classList.add('show');
+
+    $('od-cancel').addEventListener('click', () => modal.classList.remove('show'));
+    $('od-save').addEventListener('click', async () => {
+      const status = $('od-status').value;
+      const courier = $('od-courier').value.trim();
+      const tracking = $('od-tracking').value.trim();
+      const memo = $('od-memo').value.trim();
+      const addressFull = $('od-address').value.trim();
+
+      // 주소는 postcode/address/address_detail 중 address에 저장 (단순화)
+      const updatePayload = {
+        status, courier, tracking_number: tracking, memo,
+        address: addressFull
+      };
+
+      const btn = $('od-save');
+      btn.disabled = true;
+      btn.textContent = '저장 중...';
+
+      const { error } = await db.from('orders').update(updatePayload).in('id', g.ids);
+
+      btn.disabled = false;
+      btn.textContent = '저장';
+
+      if (error) {
+        alert('저장 실패: ' + error.message);
+      } else {
+        alert('저장되었습니다.');
+        modal.classList.remove('show');
+        loadOrders();
+      }
+    });
+  }
+
+  $('order-modal-close').addEventListener('click', () => $('order-modal').classList.remove('show'));
+  $('order-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'order-modal') $('order-modal').classList.remove('show');
+  });
+
+  // 주문 검색
+  $('order-search-btn').addEventListener('click', () => {
+    const k = $('order-search').value.trim().toLowerCase();
+    document.querySelectorAll('#order-list .order-item').forEach(el => {
+      el.style.display = (!k || el.textContent.toLowerCase().includes(k)) ? '' : 'none';
+    });
+  });
+  $('order-reset-btn').addEventListener('click', () => {
+    $('order-search').value = '';
+    loadOrders();
+  });
+
+  // ============================================================
+  // 5. 쿠폰 관리
+  // ============================================================
+  let allMembers = [];
+  let allCoupons = [];
+
+  async function loadCouponsTab() {
+    // 회원 목록
+    try {
+      const { data: members } = await db.from('members').select('id, name, email').order('name');
+      allMembers = members || [];
+      const sel = $('coupon-member');
+      sel.innerHTML = '<option value="">회원 선택...</option>' +
+        allMembers.map(m => `<option value="${m.id}">${esc(m.name)} (${esc(m.email)})</option>`).join('');
+    } catch (e) { console.error('members error:', e); }
+
+    // 쿠폰 목록
+    const el = $('coupon-list');
+    el.innerHTML = '<div class="loading">로딩 중...</div>';
+    try {
+      const { data, error } = await db.from('coupons').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      allCoupons = data || [];
+      renderCoupons();
+    } catch (e) {
+      el.innerHTML = '<div class="empty" style="color:#dc2626;">로드 실패: ' + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderCoupons() {
+    const el = $('coupon-list');
+    if (!allCoupons.length) {
+      el.innerHTML = '<div class="empty">발급된 쿠폰이 없습니다.</div>';
+      return;
+    }
+    const memberMap = new Map(allMembers.map(m => [String(m.id), m]));
+    el.innerHTML = allCoupons.map(c => {
+      const target = memberMap.get(String(c.member_id));
+      const targetName = target ? `${target.name} (${target.email})` : '알 수 없음';
+      const label = c.type === 'percent'
+        ? `${c.discount_value}% 할인`
+        : `${Number(c.discount_value).toLocaleString()}원 할인`;
+      return `
+        <div class="order-item">
+          <div class="order-head">
+            <span class="order-strong">${esc(c.name || '이름없음')}</span>
+            <span class="badge ${c.is_used ? 'red' : 'green'}">${c.is_used ? '사용됨' : '사용가능'}</span>
+          </div>
+          <div class="order-info">
+            <div><b>대상</b> : ${esc(targetName)}</div>
+            <div><b>할인</b> : ${esc(label)}</div>
+            <div><b>코드</b> : ${esc(c.code || '-')}</div>
+            <div><b>유효기간</b> : ~${esc(fmtKST(c.expires_at, { dateOnly: true }))}</div>
+            ${c.is_used && c.used_at ? `<div><b>사용일</b> : ${esc(fmtKST(c.used_at, { dateOnly: true }))}</div>` : ''}
+          </div>
+          <div class="order-actions">
+            <button class="btn-del" data-coupon-del="${c.id}">삭제</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    el.querySelectorAll('[data-coupon-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('쿠폰을 삭제할까요?')) return;
+        const { error } = await db.from('coupons').delete().eq('id', btn.dataset.couponDel);
+        if (error) alert('삭제 실패: ' + error.message);
+        else { alert('삭제되었습니다.'); loadCouponsTab(); }
+      });
+    });
+  }
+
+  // 쿠폰 발급
+  $('coupon-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('coupon-msg');
+    msg.className = 'msg';
+    msg.textContent = '발급 중...';
+
+    const memberId = $('coupon-member').value;
+    const type = $('coupon-type').value;
+    const value = Number($('coupon-value').value);
+    const days = Number($('coupon-days').value);
+    const name = $('coupon-name').value.trim();
+
+    if (!memberId) {
+      msg.className = 'msg error';
+      msg.textContent = '회원을 선택하세요.';
+      return;
+    }
+
+    const code = 'CP-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + days);
+
+    const { error } = await db.from('coupons').insert({
+      member_id: memberId, code,
+      name: name || '관리자 발급 쿠폰',
+      type, discount_value: value,
+      expires_at: expiresAt.toISOString(), is_used: false
+    });
+
+    if (error) {
+      msg.className = 'msg error';
+      msg.textContent = '실패: ' + error.message;
+    } else {
+      msg.className = 'msg success';
+      msg.textContent = '쿠폰이 발급되었습니다!';
+      $('coupon-name').value = '';
+      loadCouponsTab();
+    }
+  });
+
+  // ============================================================
+  // 6. 공지 / 게시판
+  // ============================================================
+  let noticeTableName = 'notices';
+  let boardTableName = 'board_posts';
+  let editingNoticeId = null;
+
+  async function findTable(candidates) {
+    for (const t of candidates) {
+      const r = await db.from(t).select('*').order('created_at', { ascending: false }).limit(300);
+      if (!r.error) return { table: t, data: r.data || [] };
+    }
+    return null;
+  }
+
+  async function loadNoticeList() {
+    const el = $('notice-list');
+    el.innerHTML = '<div class="loading">로딩 중...</div>';
+    const r = await findTable(['notices', 'notice']);
+    if (!r) {
+      el.innerHTML = '<div class="empty" style="color:#dc2626;">공지 테이블 조회 실패</div>';
+      return;
+    }
+    noticeTableName = r.table;
+    const rows = r.data;
+    $('notice-count').textContent = `(${rows.length}건)`;
+    if (!rows.length) {
+      el.innerHTML = '<div class="empty">등록된 공지가 없습니다.</div>';
+      return;
+    }
+    el.innerHTML = rows.map(n => `
+      <div class="order-item">
+        <div class="order-head">
+          <span class="order-strong">${esc(n.title || '제목 없음')}</span>
+        </div>
+        <div class="order-info">
+          <div style="color:#9ca3af; font-size:11px;">${esc(fmtKST(n.created_at))}</div>
+          <div style="white-space:pre-wrap; margin-top:6px;">${esc(n.content || n.body || '')}</div>
+        </div>
+        <div class="order-actions">
+          <button class="btn-edit" data-notice-edit="${esc(n.id)}">수정</button>
+          <button class="btn-del" data-notice-del="${esc(n.id)}">삭제</button>
+        </div>
+      </div>
+    `).join('');
+
+    el.querySelectorAll('[data-notice-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const n = rows.find(x => String(x.id) === String(btn.dataset.noticeEdit));
+        if (!n) return;
+        editingNoticeId = n.id;
+        $('notice-title').value = n.title || '';
+        $('notice-content').value = n.content || n.body || '';
+        const submitBtn = $('notice-form').querySelector('[type=submit]');
+        submitBtn.textContent = '공지 수정';
+        $('notice-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const msg = $('notice-msg');
+        msg.className = 'msg';
+        msg.textContent = '내용을 수정한 뒤 [공지 수정]을 누르세요.';
+      });
+    });
+
+    el.querySelectorAll('[data-notice-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('공지사항을 삭제할까요?')) return;
+        btn.disabled = true;
+        const { error } = await db.from(noticeTableName).delete().eq('id', btn.dataset.noticeDel);
+        btn.disabled = false;
+        if (error) alert('삭제 실패: ' + error.message);
+        else {
+          if (editingNoticeId && String(editingNoticeId) === String(btn.dataset.noticeDel)) {
+            resetNoticeForm();
+          }
+          loadNoticeList();
+        }
+      });
+    });
+  }
+
+  function resetNoticeForm() {
+    editingNoticeId = null;
+    $('notice-title').value = '';
+    $('notice-content').value = '';
+    const submitBtn = $('notice-form').querySelector('[type=submit]');
+    submitBtn.textContent = '공지 등록';
+  }
+
+  // 공지 등록 / 수정
+  $('notice-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('notice-msg');
+    const title = $('notice-title').value.trim();
+    const content = $('notice-content').value.trim();
+    if (!title || !content) {
+      msg.className = 'msg error';
+      msg.textContent = '제목과 내용을 입력하세요.';
+      return;
+    }
+    msg.className = 'msg';
+    msg.textContent = '저장 중...';
+    const submitBtn = e.target.querySelector('[type=submit]');
+    submitBtn.disabled = true;
+
+    try {
+      const isEdit = editingNoticeId !== null;
+      const res = isEdit
+        ? await db.from(noticeTableName).update({ title, content }).eq('id', editingNoticeId)
+        : await db.from(noticeTableName).insert({ title, content });
+
+      if (res.error) throw res.error;
+
+      resetNoticeForm();
+      msg.className = 'msg success';
+      msg.textContent = isEdit ? '수정되었습니다.' : '등록되었습니다.';
+      loadNoticeList();
+    } catch (err) {
+      msg.className = 'msg error';
+      msg.textContent = '저장 실패: ' + (err.message || err);
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  // 게시판
+  async function loadBoardList() {
+    const el = $('board-list');
+    el.innerHTML = '<div class="loading">로딩 중...</div>';
+    const r = await findTable(['board_posts', 'boards', 'posts', 'member_board', 'inquiries']);
+    if (!r) {
+      el.innerHTML = '<div class="empty" style="color:#dc2626;">게시판 테이블 조회 실패</div>';
+      return;
+    }
+    boardTableName = r.table;
+    const rows = r.data;
+    $('board-count').textContent = `(${rows.length}건)`;
+    if (!rows.length) {
+      el.innerHTML = '<div class="empty">게시글이 없습니다.</div>';
+      return;
+    }
+    el.innerHTML = rows.map(p => {
+      const title = p.title || p.subject || '제목 없음';
+      const body = p.content || p.body || p.message || '';
+      const author = p.name || p.member_name || p.user_name || p.author || p.member_id || '작성자 미상';
+      return `
+        <div class="order-item">
+          <div class="order-head">
+            <span class="order-strong">${esc(title)}</span>
+            ${p.is_secret || p.secret ? '<span class="badge amber">비밀글</span>' : ''}
+          </div>
+          <div class="order-info">
+            <div style="color:#9ca3af; font-size:11px;">${esc(author)} | ${esc(fmtKST(p.created_at))}</div>
+            <div style="white-space:pre-wrap; margin-top:6px;">${esc(body)}</div>
+          </div>
+          <div class="order-actions">
+            <button class="btn-del" data-board-del="${esc(p.id)}">삭제</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    el.querySelectorAll('[data-board-del]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('게시글을 삭제할까요?')) return;
+        btn.disabled = true;
+        const { error } = await db.from(boardTableName).delete().eq('id', btn.dataset.boardDel);
+        btn.disabled = false;
+        if (error) alert('삭제 실패: ' + error.message);
+        else loadBoardList();
+      });
+    });
+  }
+
+  // 공지/게시판 서브탭
+  document.querySelectorAll('.subtab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.subtab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const isBoard = btn.dataset.subtab === 'board';
+      $('notice-subsection').style.display = isBoard ? 'none' : 'block';
+      $('board-subsection').style.display = isBoard ? 'block' : 'none';
+      if (isBoard) loadBoardList(); else loadNoticeList();
+    });
+  });
+
+  // ============================================================
+  // 시작
+  // ============================================================
+  checkSession();
+
+})();
+</script>
+</body>
+</html>
