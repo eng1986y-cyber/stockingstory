@@ -172,3 +172,149 @@
   #tab-mobile-home { display: none !important; }
   .mobile-only-tab { display: none !important; }
 }
+
+/* ============================================================
+   모바일 관리자 대시보드 — 4개 핵심 메뉴 집중
+   ============================================================ */
+
+/* 모바일 홈 스타일 (PC/모바일 공통) */
+.mobile-home .m-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.m-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.m-card-title { font-size: 14px; font-weight: 700; color: #111827; }
+.m-more-btn {
+  background: none; border: 0;
+  color: #2563eb; font-size: 12px; font-weight: 600;
+  cursor: pointer; padding: 4px 8px;
+}
+
+.m-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.m-stat {
+  background: #f9fafb; border-radius: 8px;
+  padding: 12px 6px; text-align: center;
+}
+.m-stat-label { font-size: 11px; color: #6b7280; margin-bottom: 6px; }
+.m-stat-value { font-size: 20px; font-weight: 800; line-height: 1.2; }
+.m-stat-value.blue   { color: #2563eb; }
+.m-stat-value.green  { color: #059669; }
+.m-stat-value.purple { color: #7c3aed; }
+
+.m-list { display: flex; flex-direction: column; gap: 8px; }
+.m-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  font-size: 13px;
+  border-left: 3px solid #3b82f6;
+  gap: 8px;
+}
+.m-item.m-order  { border-left-color: #059669; }
+.m-item.m-coupon { border-left-color: #f59e0b; }
+.m-item.m-notice { border-left-color: #7c3aed; }
+.m-item-main { overflow: hidden; flex: 1; min-width: 0; }
+.m-item-title {
+  font-weight: 600; color: #111827;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 13px;
+}
+.m-item-sub {
+  font-size: 11px; color: #6b7280; margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.m-item-badge {
+  font-size: 11px; font-weight: 700;
+  padding: 3px 8px; border-radius: 999px;
+  background: #e5e7eb; color: #374151;
+  flex-shrink: 0;
+}
+.m-item-badge.green { background: #dcfce7; color: #166534; }
+.m-item-badge.amber { background: #fef3c7; color: #92400e; }
+.m-item-badge.red   { background: #fee2e2; color: #991b1b; }
+.m-item-badge.blue  { background: #dbeafe; color: #1e40af; }
+.m-empty { text-align: center; color: #9ca3af; font-size: 12px; padding: 14px; }
+
+/* PC: 모바일 전용 탭/섹션 숨김 */
+.mobile-only-tab { display: none !important; }
+#tab-mobile-home { display: none !important; }
+
+/* 모바일 (≤768px) */
+@media (max-width: 768px) {
+  .mobile-only-tab { display: flex !important; }
+  .desktop-only-tab { display: none !important; }
+  #tab-mobile-home.active { display: block !important; }
+
+  .admin-header { padding: 0 12px; height: 56px; }
+  .admin-header .logo { font-size: 15px; }
+  .admin-header .main-btn { display: none; }
+  .admin-header .logout-btn { padding: 6px 12px; font-size: 12px; }
+
+  .admin-tabbar { padding: 8px 10px; top: 56px !important; }
+  .admin-tabbar-inner {
+    padding: 6px; gap: 6px;
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .admin-tabbar-inner::-webkit-scrollbar { display: none; }
+  .admin-tabbar .nav-item {
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    font-size: 13px;
+    min-width: 68px;
+  }
+
+  .admin-layout {
+    padding: 12px 10px;
+    height: calc(100vh - 56px - 66px);
+    margin-top: calc(56px + 66px);
+  }
+  .page-title { font-size: 19px; margin-bottom: 4px; }
+  .page-subtitle { font-size: 12px; margin-bottom: 14px; }
+
+  .row-list { min-height: 0; }
+  .row-item {
+    flex-direction: column;
+    align-items: stretch !important;
+    padding: 12px !important;
+    gap: 8px !important;
+  }
+  .row-item .row-actions {
+    margin-left: 0 !important;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .row-item .row-actions .btn { flex: 1 1 auto; min-height: 36px; }
+
+  .list-action-bar { gap: 8px; }
+  .list-action-bar .search-group {
+    flex: 1 1 100%; max-width: none;
+    display: grid; grid-template-columns: 1fr auto auto;
+  }
+  .list-action-bar .export-group {
+    flex: 1 1 100%; justify-content: flex-start; gap: 6px;
+  }
+  .list-action-bar .export-group .btn-sm,
+  .list-action-bar .export-group .select-del-btn {
+    flex: 1 1 auto; min-height: 36px; font-size: 12px;
+  }
+
+  #coupon-issue-form { grid-template-columns: 1fr !important; gap: 10px !important; }
+  #coupon-issue-form button { grid-column: 1 !important; min-height: 42px !important; }
+  .notice-subtab-btn { min-height: 44px; font-size: 14px !important; }
+  #notice-form button[type="submit"] { width: 100%; }
+
+  .btn, .nav-item, button { min-height: 38px; }
+}
