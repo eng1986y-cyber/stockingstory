@@ -32,77 +32,18 @@
 
     <div class="admin-tabbar">
       <div class="admin-tabbar-inner">
-        <button class="nav-item mobile-only-tab active" data-tab="mobile-home">홈</button>
+        <button class="nav-item active" data-tab="products">상품</button>
         <button class="nav-item" data-tab="orders">주문</button>
+        <button class="nav-item" data-tab="members">회원</button>
         <button class="nav-item" data-tab="coupons">쿠폰</button>
         <button class="nav-item" data-tab="notices">공지/게시판</button>
-        <button class="nav-item desktop-only-tab" data-tab="products">상품</button>
-        <button class="nav-item desktop-only-tab" data-tab="members">회원</button>
-        <button class="nav-item desktop-only-tab" data-tab="settings">사이트 설정</button>
+        <button class="nav-item" data-tab="settings">사이트 설정</button>
       </div>
     </div>
 
     <div class="admin-layout">
       <div class="admin-content">
-
-        <!-- 모바일 홈 -->
-        <section id="tab-mobile-home" class="admin-section active mobile-home">
-          <h1 class="page-title">관리자 홈</h1>
-          <p class="page-subtitle">핵심 4가지를 한눈에 확인하세요</p>
-
-          <div class="m-card">
-            <div class="m-card-head">
-              <span class="m-card-title">📊 방문자 통계</span>
-            </div>
-            <div class="m-stats">
-              <div class="m-stat">
-                <div class="m-stat-label">오늘</div>
-                <div class="m-stat-value blue" id="m-stat-today">-</div>
-              </div>
-              <div class="m-stat">
-                <div class="m-stat-label">어제</div>
-                <div class="m-stat-value green" id="m-stat-yesterday">-</div>
-              </div>
-              <div class="m-stat">
-                <div class="m-stat-label">전체</div>
-                <div class="m-stat-value purple" id="m-stat-total">-</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="m-card">
-            <div class="m-card-head">
-              <span class="m-card-title">🛒 신규 주문</span>
-              <button class="m-more-btn" data-goto-tab="orders">전체보기 →</button>
-            </div>
-            <div id="m-recent-orders" class="m-list">
-              <div class="m-empty">로딩중...</div>
-            </div>
-          </div>
-
-          <div class="m-card">
-            <div class="m-card-head">
-              <span class="m-card-title">🎟️ 쿠폰 관리</span>
-              <button class="m-more-btn" data-goto-tab="coupons">전체보기 →</button>
-            </div>
-            <div id="m-recent-coupons" class="m-list">
-              <div class="m-empty">로딩중...</div>
-            </div>
-          </div>
-
-          <div class="m-card">
-            <div class="m-card-head">
-              <span class="m-card-title">📢 공지 / 게시판</span>
-              <button class="m-more-btn" data-goto-tab="notices">전체보기 →</button>
-            </div>
-            <div id="m-recent-notices" class="m-list">
-              <div class="m-empty">로딩중...</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 상품 -->
-        <section id="tab-products" class="admin-section">
+        <section id="tab-products" class="admin-section active">
           <h1 class="page-title">상품 관리</h1>
           <p class="page-subtitle">상품을 등록하고 목록을 관리합니다 (일반 / 도매전용 / VIP전용 / 밴드전용)</p>
 
@@ -203,7 +144,6 @@
           </div>
         </section>
 
-        <!-- 주문 -->
         <section id="tab-orders" class="admin-section">
           <h1 class="page-title">주문 관리</h1>
           <p class="page-subtitle">주문 내역 확인 (주문번호 기준 묶음 표시) / 엑셀 / 인쇄 / 수정·삭제</p>
@@ -227,7 +167,6 @@
           <div id="order-pagination" style="display:flex;justify-content:center;gap:6px;margin-top:14px;flex-wrap:wrap;"></div>
         </section>
 
-        <!-- 회원 -->
         <section id="tab-members" class="admin-section">
           <h1 class="page-title">회원 관리</h1>
           <p class="page-subtitle">회원 상세 확인 및 상태·등급 관리 / 엑셀 / 인쇄 / 삭제</p>
@@ -250,7 +189,6 @@
           <div id="member-pagination" style="display:flex;justify-content:center;gap:6px;margin-top:14px;flex-wrap:wrap;"></div>
         </section>
 
-        <!-- 쿠폰 -->
         <section id="tab-coupons" class="admin-section">
           <h1 class="page-title">쿠폰 관리</h1>
           <p class="page-subtitle">회원별 쿠폰 발급 및 관리</p>
@@ -276,7 +214,6 @@
           <div id="coupon-pagination" style="display:flex;justify-content:center;gap:6px;margin-top:14px;flex-wrap:wrap;"></div>
         </section>
 
-        <!-- 공지/게시판 -->
         <section id="tab-notices" class="admin-section">
           <h1 class="page-title">공지사항 / 게시판 관리</h1>
           <p class="page-subtitle">공지사항 등록/수정/삭제 · 회원 게시판 수정/삭제</p>
@@ -312,7 +249,6 @@
           </div>
         </section>
 
-        <!-- 사이트 설정 -->
         <section id="tab-settings" class="admin-section">
           <h1 class="page-title">사이트 설정</h1>
           <p class="page-subtitle">로고, 배너, 배경이미지, 푸터, SNS, 배송비, 홍보영상, 회원가입 쿠폰, 입금계좌, 구글 애드센스</p>
@@ -380,6 +316,7 @@
                 <div id="hero-bg-preview" class="preview-box" style="display:none;"><div class="preview-label">현재 배경 이미지</div><img id="hero-bg-preview-img"></div>
               </div>
 
+              <!-- ⭐ 구글 애드센스 카드 추가 -->
               <div class="card" style="background:#eff6ff !important; border:2px solid #3b82f6 !important;">
                 <div class="card-title" style="color:#1e40af;">구글 애드센스 (Google AdSense)</div>
                 <p style="margin:0 0 12px; font-size:12px; color:#1e40af;">메인페이지 상품문의 게시판 바로 아래에 광고가 표시됩니다.</p>
@@ -500,10 +437,15 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+  <!-- 1. 기반 -->
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/common-storage.js"></script>
+
+  <!-- 2. 인증/탭 -->
   <script src="js/auth.js"></script>
+
+  <!-- 3. 기능 모듈 -->
   <script src="js/visitor-stats.js"></script>
   <script src="js/product-size-detail.js"></script>
   <script src="js/global-detail-images.js"></script>
@@ -515,7 +457,8 @@
   <script src="js/notices.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/settings-coupon.js"></script>
-  <script src="js/mobile-home.js"></script>
+
+  <!-- 4. 초기화 (맨 마지막) -->
   <script src="js/init.js"></script>
 </body>
 </html>
