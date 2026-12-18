@@ -15,11 +15,13 @@ async function checkSession() {
 function showLogin() {
   loginScreen.style.display = 'block';
   adminScreen.style.display = 'none';
+  document.body.classList.add('login-mode');   // ⭐ 로그인 화면에서 body 스크롤 허용
 }
 
 function showAdmin() {
   loginScreen.style.display = 'none';
   adminScreen.style.display = 'block';
+  document.body.classList.remove('login-mode'); // ⭐ 관리자 화면에서 body 스크롤 차단
   // 아래 함수들은 다른 모듈에서 정의됨 (호출 시점에는 로드 완료 상태)
   loadAdminList();
   loadGlobalDetailImages();
