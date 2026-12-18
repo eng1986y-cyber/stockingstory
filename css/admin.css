@@ -27,7 +27,6 @@ body.login-mode { display: block; overflow: auto; height: auto; }
 .admin-tabbar .nav-item { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 18px; border-radius: 6px; cursor: pointer; color: #4b5563; font-size: 14px; font-weight: 500; border: 0; background: none; flex: 1 1 0; min-width: 0; white-space: nowrap; text-align: center; }
 .admin-tabbar .nav-item.active { background: #111827; color: #fff; }
 
-/* ⭐ 핵심: 남은 공간 자동 계산 + 이 영역만 스크롤 */
 .admin-layout { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1600px; margin: 0 auto; padding: 24px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 18px; }
 .admin-content { flex: 1; min-width: 0; }
 .admin-section { display: none; }
@@ -185,7 +184,6 @@ body.login-mode { display: block; overflow: auto; height: auto; }
 #product-register-card > #product-form input[name="name"] { grid-column: span 3; grid-row: 1; }
 #product-register-card > #product-form input[name="main_image"] { grid-column: span 3; grid-row: 1; }
 #product-register-card > #product-form input[name="detail_images"] { grid-column: span 4; grid-row: 1; }
-/* ⭐ 2행: 수량(min_qty) 입력칸 추가 */
 #product-register-card > #product-form input[name="colors"] { grid-column: span 2; grid-row: 2; }
 #product-register-card > #product-form input[name="sizes"] { grid-column: span 2; grid-row: 2; }
 #product-register-card > #product-form input[name="price"] { grid-column: span 2; grid-row: 2; }
@@ -193,8 +191,9 @@ body.login-mode { display: block; overflow: auto; height: auto; }
 #product-register-card > #product-form input[name="hem_option"] { grid-column: span 1; grid-row: 2; }
 #product-register-card > #product-form input[name="other_option"] { grid-column: span 2; grid-row: 2; }
 #product-register-card > #product-form select[name="target_grade"] { grid-column: span 2; grid-row: 2; }
-#product-register-card > #product-form button[type="submit"] { grid-column: 1 / -1; grid-row: 3; width: 100%; min-height: 42px; }
-#product-register-card > #product-form > #size-detail-section { grid-column: 1 / -1 !important; grid-row: 4; width: 100% !important; }
+/* ⭐ 사이즈 상세 정보(3행) → 상품 등록 버튼(4행) 순서로 변경 */
+#product-register-card > #product-form > #size-detail-section { grid-column: 1 / -1 !important; grid-row: 3; width: 100% !important; }
+#product-register-card > #product-form button[type="submit"] { grid-column: 1 / -1; grid-row: 4; width: 100%; min-height: 42px; }
 @media(max-width:900px) {
   #product-register-card > #product-form { grid-template-columns: repeat(6, minmax(0,1fr)) !important; }
   #product-register-card > #product-form input[name="product_code"],
@@ -208,6 +207,8 @@ body.login-mode { display: block; overflow: auto; height: auto; }
   #product-register-card > #product-form input[name="hem_option"],
   #product-register-card > #product-form input[name="other_option"],
   #product-register-card > #product-form select[name="target_grade"] { grid-column: span 2; grid-row: auto; }
+  #product-register-card > #product-form > #size-detail-section { grid-column: 1 / -1 !important; grid-row: auto; }
+  #product-register-card > #product-form button[type="submit"] { grid-column: 1 / -1; grid-row: auto; }
 }
 @media(max-width:560px) {
   #product-register-card > #product-form { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
@@ -222,6 +223,8 @@ body.login-mode { display: block; overflow: auto; height: auto; }
   #product-register-card > #product-form input[name="hem_option"],
   #product-register-card > #product-form input[name="other_option"],
   #product-register-card > #product-form select[name="target_grade"] { grid-column: span 1; }
+  #product-register-card > #product-form > #size-detail-section { grid-column: 1 / -1 !important; grid-row: auto; }
+  #product-register-card > #product-form button[type="submit"] { grid-column: 1 / -1; grid-row: auto; }
 }
 
 #notice-subsection > .card #notice-form { width: 100%; min-width: 0; }
