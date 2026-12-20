@@ -15,14 +15,38 @@ async function checkSession() {
 function showLogin() {
   loginScreen.style.display = 'block';
   adminScreen.style.display = 'none';
-  document.body.classList.add('login-mode');   // ⭐ 로그인 화면에서 body 스크롤 허용
+  document.body.classList.add('login-mode');
 }
 
 function showAdmin() {
   loginScreen.style.display = 'none';
-  adminScreen.style.display = 'block';
-  document.body.classList.remove('login-mode'); // ⭐ 관리자 화면에서 body 스크롤 차단
-  // 아래 함수들은 다른 모듈에서 정의됨 (호출 시점에는 로드 완료 상태)
+  // ⭐ flex 레이아웃 유지 (block으로 덮어쓰지 않음)
+  adminScreen.style.display = 'flex';
+  adminScreen.style.flexDirection = 'column';
+  adminScreen.style.height = '100vh';
+  adminScreen.style.overflow = 'hidden';
+
+  document.body.classList.remove('login-mode');
+
+  // body 스크롤 완전 차단 (혹시 모를 잔여 스크롤 방지)
+  document.body.style.overflow = 'hidden';
+  document.documentElement.style.overflow = 'hidden';
+
+  // 상단 고정 요소 강제 유지
+  const header = document.querySelector('.admin-header');
+  const tabbar = document.querySelector('.admin-tabbar');
+  if (header) { header.style.flexShrink = '0'; header.style.position = 'relative'; header.style.zIndex = '100'; }
+  if (tabbar) { tabbar.style.flexShrink = '0'; tabbar.style.position = 'relative'; tabbar.style.zIndex = '99'; }
+
+  // 콘텐츠 영역만 스크롤
+  const layout = document.querySelector('.admin-layout');
+  if (layout) {
+    layout.style.flex = '1 1 auto';
+    layout.style.minHeight = '0';
+    layout.style.overflowY = 'auto';
+    layout.style.overflowX = 'hidden';
+  }
+
   loadAdminList();
   loadGlobalDetailImages();
   loadVisitorStats();
@@ -49,7 +73,6 @@ document.querySelectorAll('.admin-tabbar .nav-item').forEach(btn => {
         loadLogo(), loadFooter(), loadBanner(), loadHeroBg(),
         loadShippingSetting(), loadSnsLinks(), loadPromoVideo(),
         loadSignupCouponSetting(), loadAccountSetting(),
-        // ⭐ 구글 애드센스 설정 로드 추가
         typeof loadAdsenseSettings === 'function' ? loadAdsenseSettings() : Promise.resolve()
       ]).finally(() => {
         document.getElementById('settings-loading').style.display = 'none';
