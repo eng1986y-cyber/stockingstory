@@ -400,6 +400,46 @@ function getOrCreateSessionId() {
     body.dark #scroll-btns button { border-color:#333; background:rgba(26,26,26,.96); color:#e5e7eb; }
     @media (max-width:768px) { #scroll-btns { display:none!important; } }
 
+    /* ⭐ 맨 위로 플로팅 버튼 (모든 페이지, 모바일 포함) */
+    #floating-top-btn {
+      position:fixed;
+      right:24px;
+      bottom:calc(24px + env(safe-area-inset-bottom));
+      width:48px;
+      height:48px;
+      border-radius:50%;
+      border:1px solid #ddd;
+      background:rgba(255,255,255,.96);
+      color:#222;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:0;
+      box-shadow:0 3px 12px rgba(0,0,0,.16);
+      z-index:100010;
+      opacity:0;
+      visibility:hidden;
+      transform:translateY(8px);
+      transition:opacity .2s ease, transform .2s ease, visibility .2s ease, background .15s ease;
+      pointer-events:none;
+    }
+    body.dark #floating-top-btn { border-color:#333; background:rgba(26,26,26,.96); color:#e5e7eb; box-shadow:0 3px 12px rgba(0,0,0,.5); }
+    #floating-top-btn.visible { opacity:1; visibility:visible; transform:translateY(0); pointer-events:auto; }
+    #floating-top-btn:hover { background:#222; color:#fff; border-color:#222; }
+    body.dark #floating-top-btn:hover { background:#e5e7eb; color:#111; border-color:#e5e7eb; }
+    #floating-top-btn svg { display:block; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+    @media (max-width:768px) {
+      #floating-top-btn {
+        right:16px;
+        bottom:calc(65px + env(safe-area-inset-bottom) + 16px); /* 하단 탭바 위 */
+        width:44px;
+        height:44px;
+      }
+      #floating-top-btn svg { width:20px; height:20px; }
+    }
+
     #app-footer { margin-top:40px; padding:24px 16px; background:#fafafa; border-top:1px solid #eee; color:#666; font-size:13px; line-height:1.8; }
     body.dark #app-footer { background:#0f0f0f; border-top-color:#1f1f1f; color:#888; }
     #app-footer .footer-inner { max-width:1400px; margin:0 auto; text-align:center; }
@@ -496,6 +536,51 @@ function createScrollButtons() {
     if (mainScroll) mainScroll.scrollTo({ top: mainScroll.scrollHeight, behavior: 'smooth' });
     else window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
   };
+}
+
+// ⭐ 맨 위로 플로팅 버튼 생성 + 스크롤 감지 (모든 페이지)
+function createFloatingTopButton() {
+  if (_isAdmin) return;
+  if (document.getElementById('floating-top-btn')) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'floating-top-btn';
+  btn.type = 'button';
+  btn.setAttribute('aria-label', '맨 위로');
+  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>`;
+  document.body.appendChild(btn);
+
+  const getScroller = () => document.querySelector('.site-main-scroll');
+
+  const updateVisibility = () => {
+    const scroller = getScroller();
+    const scrollTop = scroller ? scroller.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
+    if (scrollTop > 300) btn.classList.add('visible');
+    else btn.classList.remove('visible');
+  };
+
+  // .site-main-scroll 스크롤 감지 (DOMContentLoaded 이후 생성되므로 위임 방식 사용)
+  document.addEventListener('scroll', (e) => {
+    const scroller = getScroller();
+    if (scroller && (e.target === scroller || scroller.contains(e.target))) {
+      updateVisibility();
+    } else if (!scroller && (e.target === document || e.target === window)) {
+      updateVisibility();
+    }
+  }, true);
+
+  // window 스크롤도 대비 (모바일 일부 브라우저)
+  window.addEventListener('scroll', updateVisibility, { passive: true });
+
+  btn.addEventListener('click', () => {
+    const scroller = getScroller();
+    if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // 초기 상태 체크 (레이아웃 생성 후)
+  requestAnimationFrame(updateVisibility);
+  setTimeout(updateVisibility, 400);
 }
 
 let _footerRenderCount = 0;
@@ -814,6 +899,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (child.id === 'app-footer') return;
     if (child.classList.contains('page-loader')) return;
     if (child.id === 'scroll-btns') return;
+    if (child.id === 'floating-top-btn') return; // ⭐ 추가
     mainScroll.appendChild(child);
   });
   if (existingHeader) wrapper.appendChild(existingHeader);
@@ -830,6 +916,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyPhoneAttrs();
   new MutationObserver(applyPhoneAttrs).observe(document.body, { childList: true, subtree: true });
   createScrollButtons();
+  createFloatingTopButton(); // ⭐ 추가
 
   const tasks = [
     refreshFooterCache().then(() => renderFooter())
