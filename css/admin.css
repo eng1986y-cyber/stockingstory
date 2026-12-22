@@ -18,8 +18,8 @@ body.login-mode { display: block !important; overflow: auto !important; height: 
 #admin-screen {
   display: flex;
   flex-direction: column;
-  height: 800px;
-  max-height: 800px;
+  height: 1000px;
+  max-height: 1000px;
   overflow: hidden !important;
   width: 100%;
 }
