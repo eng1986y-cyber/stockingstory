@@ -141,7 +141,7 @@ function canPurchaseProduct(memberGrade, targetGrade) {
   const tg = targetGrade || 'all';
   if (tg === 'wholesale') return g === '도매회원';
   if (tg === 'vip') return g === 'VIP회원';
-  if (tg === 'band') return g !== '도매회원';
+  if (tg === 'band') return g !== '도매회원'; // ⭐ 도매회원만 차단 (일반/VIP/비회원 구매 가능)
   return g === '일반회원' || g === 'VIP회원';
 }
 function getMemberGrade() {
@@ -313,7 +313,7 @@ function getOrCreateSessionId() {
 }
 
 // ============================================================
-// 스타일 (원본 구조 그대로 - 모든 페이지 동일)
+// 스타일
 // ============================================================
 (function() {
   const style = document.createElement('style');
@@ -399,45 +399,6 @@ function getOrCreateSessionId() {
     #scroll-btns button { width:44px; height:44px; border-radius:50%; border:1px solid #ddd; background:rgba(255,255,255,.96); color:#222; font-size:18px; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.12); display:flex; align-items:center; justify-content:center; padding:0; pointer-events:auto; }
     body.dark #scroll-btns button { border-color:#333; background:rgba(26,26,26,.96); color:#e5e7eb; }
     @media (max-width:768px) { #scroll-btns { display:none!important; } }
-
-    #floating-top-btn {
-      position:fixed;
-      right:24px;
-      bottom:calc(24px + env(safe-area-inset-bottom));
-      width:48px;
-      height:48px;
-      border-radius:50%;
-      border:1px solid #ddd;
-      background:rgba(255,255,255,.96);
-      color:#222;
-      cursor:pointer;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      padding:0;
-      box-shadow:0 3px 12px rgba(0,0,0,.16);
-      z-index:100010;
-      opacity:0;
-      visibility:hidden;
-      transform:translateY(8px);
-      transition:opacity .2s ease, transform .2s ease, visibility .2s ease, background .15s ease;
-      pointer-events:none;
-    }
-    body.dark #floating-top-btn { border-color:#333; background:rgba(26,26,26,.96); color:#e5e7eb; box-shadow:0 3px 12px rgba(0,0,0,.5); }
-    #floating-top-btn.visible { opacity:1; visibility:visible; transform:translateY(0); pointer-events:auto; }
-    #floating-top-btn:hover { background:#222; color:#fff; border-color:#222; }
-    body.dark #floating-top-btn:hover { background:#e5e7eb; color:#111; border-color:#e5e7eb; }
-    #floating-top-btn svg { display:block; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-
-    @media (max-width:768px) {
-      #floating-top-btn {
-        right:16px;
-        bottom:calc(65px + env(safe-area-inset-bottom) + 16px);
-        width:44px;
-        height:44px;
-      }
-      #floating-top-btn svg { width:20px; height:20px; }
-    }
 
     #app-footer { margin-top:40px; padding:24px 16px; background:#fafafa; border-top:1px solid #eee; color:#666; font-size:13px; line-height:1.8; }
     body.dark #app-footer { background:#0f0f0f; border-top-color:#1f1f1f; color:#888; }
@@ -535,47 +496,6 @@ function createScrollButtons() {
     if (mainScroll) mainScroll.scrollTo({ top: mainScroll.scrollHeight, behavior: 'smooth' });
     else window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
   };
-}
-
-function createFloatingTopButton() {
-  if (_isAdmin) return;
-  if (document.getElementById('floating-top-btn')) return;
-
-  const btn = document.createElement('button');
-  btn.id = 'floating-top-btn';
-  btn.type = 'button';
-  btn.setAttribute('aria-label', '맨 위로');
-  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg>`;
-  document.body.appendChild(btn);
-
-  const getScroller = () => document.querySelector('.site-main-scroll');
-
-  const updateVisibility = () => {
-    const scroller = getScroller();
-    const scrollTop = scroller ? scroller.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
-    if (scrollTop > 300) btn.classList.add('visible');
-    else btn.classList.remove('visible');
-  };
-
-  document.addEventListener('scroll', (e) => {
-    const scroller = getScroller();
-    if (scroller && (e.target === scroller || scroller.contains(e.target))) {
-      updateVisibility();
-    } else if (!scroller && (e.target === document || e.target === window)) {
-      updateVisibility();
-    }
-  }, true);
-
-  window.addEventListener('scroll', updateVisibility, { passive: true });
-
-  btn.addEventListener('click', () => {
-    const scroller = getScroller();
-    if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  requestAnimationFrame(updateVisibility);
-  setTimeout(updateVisibility, 400);
 }
 
 let _footerRenderCount = 0;
@@ -679,131 +599,292 @@ function bindHeaderProductSearch() {
         const id = encodeURIComponent(p.id);
         const name = escapeHeaderSearchHtml(p.name || '상품명 없음');
         const code = escapeHeaderSearchHtml(p.product_code || '');
-        const price = Number(p.price || 0).toLocaleString();
-        const img = p.main_image ? `<img src="${p.main_image}" alt="${name}" loading="lazy">` : '';
-        return `<a class="header-search-result" href="product.html?id=${id}">
-          ${img}
-          <div class="hsr-info">
-            <div class="hsr-name">${name}</div>
-            <div class="hsr-code">${code ? '코드: ' + code : ''}</div>
-          </div>
-          <div class="hsr-price">₩ ${price}</div>
-        </a>`;
+        const image = escapeHeaderSearchHtml(p.main_image || '');
+        const tg = p.target_grade || 'all';
+        const badge = tg === 'wholesale' ? ' <span style="background:#f59e0b;color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;">도매</span>'
+                   : tg === 'vip' ? ' <span style="background:#a855f7;color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;">VIP</span>'
+                   : tg === 'band' ? ' <span style="background:#22c55e;color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;">BAND</span>'
+                   : '';
+        return `
+          <a class="header-search-result" role="option" href="product.html?id=${id}">
+            ${image ? `<img src="${image}" alt="" loading="lazy">` : `<span style="width:48px;height:48px;border-radius:6px;background:#f2f2f2;flex-shrink:0;"></span>`}
+            <span class="hsr-info"><span class="hsr-name">${name}${badge}</span>${code ? `<span class="hsr-code">제품번호: ${code}</span>` : ''}</span>
+            <span class="hsr-price">${Number(p.price || 0).toLocaleString()}원~</span>
+          </a>`;
       }).join('');
       popup.classList.add('open');
-    } catch (err) {
-      showMessage('검색 중 오류가 발생했습니다.');
+    } catch (error) {
+      console.error('상단 상품 검색 오류:', error);
+      showMessage('상품 검색 중 오류가 발생했습니다.');
     }
   };
 
   form.addEventListener('submit', e => { e.preventDefault(); runSearch(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Escape') closePopup(); });
+  document.addEventListener('click', e => { if (!form.contains(e.target)) closePopup(); });
   input.addEventListener('focus', () => { if (popup.innerHTML.trim()) popup.classList.add('open'); });
-  document.addEventListener('click', e => {
-    if (!form.contains(e.target) && !popup.contains(e.target)) closePopup();
-  });
 }
 
-// ============================================================
-// 헤더/하단 네비 렌더링 + 초기화 (원본 누락분 복원)
-// ============================================================
-function buildHeaderHTML(active) {
-  const m = getLoggedMember();
-  const cartCount = getLocalCart().reduce((s, it) => s + Number(it.quantity || 0), 0);
-  const navItems = [
-    { key: 'home', href: 'index.html', label: '홈' },
-    { key: 'products', href: 'products.html', label: '상품' },
-    { key: 'wholesale', href: 'wholesale.html', label: '도매' },
-    { key: 'vip', href: 'vip.html', label: 'VIP' },
-    { key: 'orders', href: 'orders.html', label: '주문조회' },
-    { key: 'cart', href: 'cart.html', label: '장바구니' },
-  ];
-  if (m && m.id) navItems.push({ key: 'mypage', href: 'mypage.html', label: '마이페이지' });
-  else navItems.push({ key: 'login', href: 'login.html', label: '로그인' });
-
-  return `<header>
-    <div class="header-toolbar">
-      <a href="index.html" style="font-size:18px;font-weight:800;text-decoration:none;color:inherit;white-space:nowrap;">StockingStory</a>
-      <form id="header-product-search" class="header-product-search" autocomplete="off">
-        <input id="header-product-search-input" type="text" placeholder="상품명 또는 코드 검색">
-        <button type="submit" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
-        <div id="header-search-popup" class="header-search-popup"></div>
-      </form>
-      <div class="header-nav-wrap">
-        ${navItems.map(n => `<a href="${n.href}" style="padding:6px 10px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;color:${active===n.key?'#111':'#666'};">${n.label}${n.key==='cart'&&cartCount>0?` (${cartCount})`:''}</a>`).join('')}
-      </div>
-    </div>
-  </header>`;
+// ⭐ 하단 네비게이션 (밴드 메뉴 추가)
+function buildBottomNav(current, isMember, svgIcons, memberGrade) {
+  const commonTabs = `
+    <a href="index.html" data-nav="home" class="bottom-nav-item ${current === 'home' ? 'active' : ''}">${svgIcons.home}<span>홈</span></a>
+    <a href="products.html" data-nav="products" class="bottom-nav-item ${current === 'products' ? 'active' : ''}">${svgIcons.products}<span>전체상품</span></a>
+    <a href="products-band.html" data-nav="products-band" class="bottom-nav-item ${current === 'products-band' ? 'active' : ''}">${svgIcons.band}<span>밴드전용</span></a>
+    <a href="cart.html" data-nav="cart" class="bottom-nav-item ${current === 'cart' ? 'active' : ''}">${svgIcons.cart}<span id="bottom-cart-badge" class="cart-badge" style="display:none;">0</span><span>장바구니</span></a>
+    <a href="orders.html" data-nav="orders" class="bottom-nav-item ${current === 'orders' ? 'active' : ''}">${svgIcons.orders}<span>주문조회</span></a>
+  `;
+  const wholesaleTab = `<a href="wholesale.html" data-nav="wholesale" class="bottom-nav-item ${current === 'wholesale' ? 'active' : ''}">${svgIcons.wholesale}<span>도매</span></a>`;
+  const vipTab = `<a href="vip.html" data-nav="vip" class="bottom-nav-item ${current === 'vip' ? 'active' : ''}">${svgIcons.vip}<span>VIP</span></a>`;
+  let gradeTabs = '';
+  if (isMember && memberGrade === '도매회원') gradeTabs = wholesaleTab;
+  else if (isMember && memberGrade === 'VIP회원') gradeTabs = vipTab;
+  const memberTabs = isMember
+    ? `<a href="myorders.html" data-nav="myorders" class="bottom-nav-item ${current === 'myorders' ? 'active' : ''}">${svgIcons.myorders}<span>주문내역</span></a>
+       <a href="mypage.html" data-nav="mypage" class="bottom-nav-item ${current === 'mypage' ? 'active' : ''}">${svgIcons.mypage}<span>내정보</span></a>
+       <a href="#" data-nav="logout" id="bottom-logout-btn" class="bottom-nav-item">${svgIcons.logout}<span>로그아웃</span></a>`
+    : `<a href="login.html" data-nav="login" class="bottom-nav-item ${current === 'login' ? 'active' : ''}">${svgIcons.login}<span>로그인</span></a>
+       <a href="signup.html" data-nav="signup" class="bottom-nav-item ${current === 'signup' ? 'active' : ''}">${svgIcons.signup}<span>회원가입</span></a>`;
+  const gradeCount = (gradeTabs.match(/<a /g) || []).length;
+  const count = 5 + gradeCount + (isMember ? 3 : 2);
+  return { html: commonTabs + gradeTabs + memberTabs, count };
 }
-
-function renderHeader(active) {
-  const el = document.getElementById('app-header');
-  if (!el) return;
-  el.innerHTML = buildHeaderHTML(active || 'home');
-  bindHeaderProductSearch();
-}
-
 function updateBottomNavBadge() {
-  const badge = document.querySelector('#mobile-bottom-nav .cart-badge');
-  const count = getLocalCart().reduce((s, it) => s + Number(it.quantity || 0), 0);
-  if (badge) { badge.textContent = count > 0 ? String(count) : ''; badge.style.display = count > 0 ? 'block' : 'none'; }
-}
-
-function renderBottomNav(active) {
-  if (document.getElementById('mobile-bottom-nav')) return;
-  const m = getLoggedMember();
-  const cartCount = getLocalCart().reduce((s, it) => s + Number(it.quantity || 0), 0);
-  const nav = document.createElement('nav');
-  nav.id = 'mobile-bottom-nav';
-  const items = [
-    { key: 'home', href: 'index.html', label: '홈', icon: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>' },
-    { key: 'products', href: 'products.html', label: '상품', icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/>' },
-    { key: 'wholesale', href: 'wholesale.html', label: '도매', icon: '<path d="M4 7h16v13H4z"/><path d="M8 7V5a4 4 0 018 0v2"/>' },
-    { key: 'cart', href: 'cart.html', label: '장바구니', icon: '<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h10.2L20 7H7"/>', badge: true },
-    { key: 'mypage', href: m && m.id ? 'mypage.html' : 'login.html', label: m && m.id ? '마이' : '로그인', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>' },
-  ];
-  nav.innerHTML = items.map(it => `<a class="bottom-nav-item ${active===it.key?'active':''}" href="${it.href}">
-    <svg class="nav-icon" viewBox="0 0 24 24">${it.icon}</svg>
-    <span>${it.label}</span>
-    ${it.badge && cartCount > 0 ? `<span class="cart-badge">${cartCount}</span>` : ''}
-  </a>`).join('');
-  document.body.appendChild(nav);
-}
-
-function setupPageShell(active) {
-  if (_isAdmin) return;
-  const header = document.getElementById('app-header');
-  let main = document.querySelector('.site-main-scroll');
-  if (header && !main) {
-    main = document.createElement('div');
-    main.className = 'site-main-scroll';
-    // 기존 body 자식 중 헤더/스크립트/하단네비 제외한 것을 main으로 이동
-    const moveTargets = [];
-    Array.from(document.body.children).forEach(ch => {
-      if (ch === header) return;
-      if (ch.tagName === 'SCRIPT' || ch.tagName === 'STYLE') return;
-      if (ch.id === 'mobile-bottom-nav' || ch.id === 'floating-top-btn' || ch.id === 'product-scroll-btns') return;
-      moveTargets.push(ch);
-    });
-    moveTargets.forEach(ch => main.appendChild(ch));
-    const wrapper = document.createElement('div');
-    wrapper.className = 'site-wrapper';
-    header.parentNode.insertBefore(wrapper, header);
-    wrapper.appendChild(header);
-    wrapper.appendChild(main);
+  const cart = getLocalCart();
+  const badge = document.getElementById('bottom-cart-badge');
+  if (badge) {
+    badge.textContent = cart.length;
+    badge.style.display = cart.length > 0 ? 'block' : 'none';
   }
-  renderHeader(active);
-  renderFooter();
-  renderBottomNav(active);
-  createScrollButtons();
-  createFloatingTopButton();
+}
+function bindBottomLogout() {
+  const blb = document.getElementById('bottom-logout-btn');
+  if (blb) blb.onclick = e => {
+    e.preventDefault();
+    if (confirm('로그아웃 하시겠습니까?')) {
+      localStorage.removeItem('member');
+      location.href = 'index.html';
+    }
+  };
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  const activeMap = {
+let _headerRendered = false;
+function renderHeader(current) {
+  const wrap = document.getElementById('app-header');
+  if (!wrap) return;
+  const isDark = _isDark;
+  const theme = isDark ? {
+    headerBg:'#0f0f0f', borderColor:'#222', logoColor:'#fff',
+    btnBg:'#1a1a1a', btnBgActive:'#e5e7eb', btnText:'#e5e7eb', btnTextActive:'#111',
+    btnBorder:'#333', btnBorderActive:'#e5e7eb', nameColor:'#888'
+  } : {
+    headerBg:'#fff', borderColor:'#eee', logoColor:'#222',
+    btnBg:'#fff', btnBgActive:'#222', btnText:'#222', btnTextActive:'#fff',
+    btnBorder:'#ddd', btnBorderActive:'#222', nameColor:'#555'
+  };
+  let bottomNav = document.getElementById('mobile-bottom-nav');
+  const wrapper = document.querySelector('.site-wrapper');
+  if (!bottomNav) { bottomNav = document.createElement('nav'); bottomNav.id = 'mobile-bottom-nav'; }
+  if (wrapper) wrapper.appendChild(bottomNav);
+  else if (!bottomNav.parentNode) document.body.appendChild(bottomNav);
+  const m = getLoggedMember();
+  const isMember = !!(m && m.id);
+  const memberGrade = m?.grade || '일반회원';
+  // ⭐ band 아이콘 추가
+  const svgIcons = {
+    home: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+    products: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
+    cart: `<svg class="nav-icon" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>`,
+    orders: `<svg class="nav-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+    myorders: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+    mypage: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+    logout: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+    login: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>`,
+    signup: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>`,
+    wholesale: `<svg class="nav-icon" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`,
+    vip: `<svg class="nav-icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    band: `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M17 2H7a5 5 0 0 0-5 5v10a5 5 0 0 0 5 5h10a5 5 0 0 0 5-5V7a5 5 0 0 0-5-5z"/><path d="M8 9h8M8 13h6M8 17h4"/></svg>`
+  };
+  const { html: navHtml, count } = buildBottomNav(current, isMember, svgIcons, memberGrade);
+  bottomNav.className = `nav-count-${count}`;
+  bottomNav.innerHTML = navHtml;
+  updateBottomNavBadge();
+  bindBottomLogout();
+
+  if (_headerRendered && wrap.querySelector('header')) {
+    wrap.querySelectorAll('[data-nav]').forEach(el => {
+      const isActive = el.dataset.nav === current;
+      el.style.background = isActive ? theme.btnBgActive : theme.btnBg;
+      el.style.color = isActive ? theme.btnTextActive : theme.btnText;
+      el.style.borderColor = isActive ? theme.btnBorderActive : theme.btnBorder;
+    });
+    const cc = document.getElementById('cart-count');
+    if (cc) cc.textContent = getLocalCart().length;
+    bindHeaderProductSearch();
+    return;
+  }
+
+  const cached = getCachedLogo();
+  const logoImageUrl = cached.image_url || '';
+  const siteName = cached.site_name || '스타킹스토리 심플라이프';
+  const btnStyle = active => `
+    display:inline-flex; align-items:center; justify-content:center; gap:4px;
+    padding:8px 14px; min-width:76px; height:36px;
+    background:${active ? theme.btnBgActive : theme.btnBg};
+    color:${active ? theme.btnTextActive : theme.btnText};
+    border:1px solid ${active ? theme.btnBorderActive : theme.btnBorder};
+    border-radius:6px; text-decoration:none; font-size:14px; font-weight:500;
+    white-space:nowrap; box-sizing:border-box; flex-shrink:0;
+  `;
+  const wholesaleBtn = (isMember && memberGrade === '도매회원')
+    ? `<a href="wholesale.html" data-nav="wholesale" style="${btnStyle(current === 'wholesale')}">도매전용관</a>` : '';
+  const vipBtn = (isMember && memberGrade === 'VIP회원')
+    ? `<a href="vip.html" data-nav="vip" style="${btnStyle(current === 'vip')}">⭐ VIP전용관</a>` : '';
+  const gradeBtn = wholesaleBtn + vipBtn;
+  const userBtns = isMember
+    ? `${gradeBtn}
+       <a href="mypage.html" data-nav="mypage" style="${btnStyle(current === 'mypage')}">내정보</a>
+       <a href="myorders.html" data-nav="myorders" style="${btnStyle(current === 'myorders')}">주문내역</a>
+       <a href="#" id="logout-btn" style="${btnStyle(false)}">로그아웃</a>`
+    : `<a href="login.html" data-nav="login" style="${btnStyle(current === 'login')}">로그인</a>
+       <a href="signup.html" data-nav="signup" style="${btnStyle(current === 'signup')}">회원가입</a>`;
+  const nameRow = `
+    <div class="header-name-row" style="text-align:center; font-size:13px; color:${theme.nameColor}; margin-bottom:8px; min-height:18px; line-height:18px; font-weight:500;">
+      ${isMember ? `${m.name}님 <span style="color:${memberGrade === '도매회원' ? '#f59e0b' : memberGrade === 'VIP회원' ? '#a855f7' : '#6b7280'}; font-weight:700;">[${memberGrade}]</span>` : ''}
+    </div>
+  `;
+  const logoHtml = logoImageUrl
+    ? `<a href="index.html" style="display:inline-block;"><img src="${logoImageUrl}" alt="${siteName}" style="height:40px; max-width:240px; object-fit:contain; display:block; margin:0 auto;"></a>`
+    : `<a href="index.html" style="font-size:22px; font-weight:700; color:${theme.logoColor}; text-decoration:none; display:inline-block;">${siteName}</a>`;
+  wrap.innerHTML = `
+    <header style="background:${theme.headerBg}; border-bottom:1px solid ${theme.borderColor}; padding:12px 16px 10px 16px;">
+      <div style="max-width:1400px; margin:0 auto;">
+        <div style="margin-bottom:8px; text-align:center;">${logoHtml}</div>
+        ${nameRow}
+        <div class="header-toolbar">
+          <form class="header-product-search" id="header-product-search" role="search">
+            <input id="header-product-search-input" type="search" placeholder="상품명 또는 제품번호 검색" autocomplete="off" aria-label="상품 검색">
+            <button type="submit" aria-label="상품 검색 실행"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button>
+            <div class="header-search-popup" id="header-search-popup" role="listbox"></div>
+          </form>
+          <nav class="header-nav-wrap" aria-label="회원 메뉴">
+            <a href="products.html" data-nav="products" style="${btnStyle(current === 'products')}">전체상품</a>
+            <a href="products-band.html" data-nav="products-band" style="${btnStyle(current === 'products-band')}"> 밴드전용</a>
+            <a href="cart.html" data-nav="cart" style="${btnStyle(current === 'cart')}">장바구니 <span id="cart-count" style="margin-left:4px;">0</span></a>
+            <a href="orders.html" data-nav="orders" style="${btnStyle(current === 'orders')}">주문조회</a>
+            ${userBtns}
+          </nav>
+        </div>
+      </div>
+    </header>
+  `;
+  _headerRendered = true;
+  bindHeaderProductSearch();
+  const cc = document.getElementById('cart-count');
+  if (cc) cc.textContent = getLocalCart().length;
+  const lb = document.getElementById('logout-btn');
+  if (lb) lb.onclick = e => {
+    e.preventDefault();
+    localStorage.removeItem('member');
+    location.href = 'index.html';
+  };
+  refreshLogoCache();
+}
+
+// ============================================================
+// 부트스트랩
+// ============================================================
+document.addEventListener('DOMContentLoaded', async () => {
+  if (_isAdmin) {
+    if (_isDark) document.body.classList.add('dark');
+    applyPhoneAttrs();
+    return;
+  }
+  const existingHeader = document.getElementById('app-header');
+  const existingBottomNav = document.getElementById('mobile-bottom-nav');
+  const bodyChildren = Array.from(document.body.children);
+  const wrapper = document.createElement('div');
+  wrapper.className = 'site-wrapper';
+  const mainScroll = document.createElement('div');
+  mainScroll.className = 'site-main-scroll';
+  bodyChildren.forEach(child => {
+    if (child.id === 'app-header') return;
+    if (child.id === 'mobile-bottom-nav') return;
+    if (child.tagName === 'SCRIPT') return;
+    if (child.id === 'app-footer') return;
+    if (child.classList.contains('page-loader')) return;
+    if (child.id === 'scroll-btns') return;
+    mainScroll.appendChild(child);
+  });
+  if (existingHeader) wrapper.appendChild(existingHeader);
+  wrapper.appendChild(mainScroll);
+  if (existingBottomNav) wrapper.appendChild(existingBottomNav);
+  document.body.insertBefore(wrapper, document.body.firstChild);
+
+  const loader = document.createElement('div');
+  loader.className = 'page-loader';
+  if (!_isDark) loader.style.background = '#f8f8f8';
+  loader.innerHTML = '<div class="spinner"></div>';
+  document.body.appendChild(loader);
+  if (_isDark) document.body.classList.add('dark');
+  applyPhoneAttrs();
+  new MutationObserver(applyPhoneAttrs).observe(document.body, { childList: true, subtree: true });
+  createScrollButtons();
+
+  const tasks = [
+    refreshFooterCache().then(() => renderFooter())
+  ];
+  if (isLoggedInMember()) tasks.push(syncCartFromServer().catch(()=>{}));
+  await Promise.allSettled(tasks);
+
+  const map = {
     'index':'home','login':'login','signup':'signup','cart':'cart','orders':'orders',
     'product':'product','mypage':'mypage','myorders':'myorders',
     'wholesale':'wholesale','vip':'vip','products':'products','products-band':'products-band'
   };
-  setupPageShell(activeMap[_pathName] || 'home');
-  applyPhoneAttrs();
+  const current = map[_pathName] || 'home';
+  if (document.getElementById('app-header')) renderHeader(current);
+
+  setTimeout(() => {
+    loader.classList.add('hide');
+    setTimeout(() => loader.remove(), 300);
+  }, 300);
 });
+
+// ============================================================
+// 채널톡 부트
+// ============================================================
+(function() {
+  var w = window;
+  if (w.ChannelIO) return;
+  var ch = function() { ch.c(arguments); };
+  ch.q = []; ch.c = function(args) { ch.q.push(args); };
+  w.ChannelIO = ch;
+  function l() {
+    if (w.ChannelIOInitialized) return;
+    w.ChannelIOInitialized = true;
+    var s = document.createElement('script');
+    s.type = 'text/javascript'; s.async = true;
+    s.src = 'https://cdn.channel.io/plugin/ch-plugin-web.js'; s.charset = 'UTF-8';
+    var x = document.getElementsByTagName('script')[0];
+    x.parentNode.insertBefore(s, x);
+  }
+  if (document.readyState === 'complete') l();
+  else window.addEventListener('DOMContentLoaded', l, false);
+  var mobileChannelQuery = window.matchMedia('(max-width: 768px)');
+  window.ChannelIO('boot', {
+    "pluginKey": "c5ed9957-c9e6-42af-887e-1b2ab2b6d1dd",
+    "hideChannelButtonOnBoot": mobileChannelQuery.matches
+  });
+
+  var syncChannelButtonVisibility = function() {
+    if (!window.ChannelIO) return;
+    if (mobileChannelQuery.matches) window.ChannelIO('hideChannelButton');
+    else window.ChannelIO('showChannelButton');
+  };
+  if (typeof mobileChannelQuery.addEventListener === 'function') {
+    mobileChannelQuery.addEventListener('change', syncChannelButtonVisibility);
+  } else if (typeof mobileChannelQuery.addListener === 'function') {
+    mobileChannelQuery.addListener(syncChannelButtonVisibility);
+  }
+})();
