@@ -141,7 +141,7 @@ function canPurchaseProduct(memberGrade, targetGrade) {
   const tg = targetGrade || 'all';
   if (tg === 'wholesale') return g === '도매회원';
   if (tg === 'vip') return g === 'VIP회원';
-  if (tg === 'band') return g !== '도매회원'; // ⭐ 도매회원만 차단 (일반/VIP/비회원 구매 가능)
+  if (tg === 'band') return g !== '도매회원';
   return g === '일반회원' || g === 'VIP회원';
 }
 function getMemberGrade() {
@@ -313,7 +313,7 @@ function getOrCreateSessionId() {
 }
 
 // ============================================================
-// 스타일
+// 스타일 (원본 구조 그대로 - 모든 페이지 동일)
 // ============================================================
 (function() {
   const style = document.createElement('style');
@@ -400,7 +400,6 @@ function getOrCreateSessionId() {
     body.dark #scroll-btns button { border-color:#333; background:rgba(26,26,26,.96); color:#e5e7eb; }
     @media (max-width:768px) { #scroll-btns { display:none!important; } }
 
-    /* ⭐ 맨 위로 플로팅 버튼 (모든 페이지, 모바일 포함) */
     #floating-top-btn {
       position:fixed;
       right:24px;
@@ -433,7 +432,7 @@ function getOrCreateSessionId() {
     @media (max-width:768px) {
       #floating-top-btn {
         right:16px;
-        bottom:calc(65px + env(safe-area-inset-bottom) + 16px); /* 하단 탭바 위 */
+        bottom:calc(65px + env(safe-area-inset-bottom) + 16px);
         width:44px;
         height:44px;
       }
@@ -538,7 +537,6 @@ function createScrollButtons() {
   };
 }
 
-// ⭐ 맨 위로 플로팅 버튼 생성 + 스크롤 감지 (모든 페이지)
 function createFloatingTopButton() {
   if (_isAdmin) return;
   if (document.getElementById('floating-top-btn')) return;
@@ -559,7 +557,6 @@ function createFloatingTopButton() {
     else btn.classList.remove('visible');
   };
 
-  // .site-main-scroll 스크롤 감지 (DOMContentLoaded 이후 생성되므로 위임 방식 사용)
   document.addEventListener('scroll', (e) => {
     const scroller = getScroller();
     if (scroller && (e.target === scroller || scroller.contains(e.target))) {
@@ -569,7 +566,6 @@ function createFloatingTopButton() {
     }
   }, true);
 
-  // window 스크롤도 대비 (모바일 일부 브라우저)
   window.addEventListener('scroll', updateVisibility, { passive: true });
 
   btn.addEventListener('click', () => {
@@ -578,7 +574,6 @@ function createFloatingTopButton() {
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
-  // 초기 상태 체크 (레이아웃 생성 후)
   requestAnimationFrame(updateVisibility);
   setTimeout(updateVisibility, 400);
 }
@@ -707,3 +702,108 @@ function bindHeaderProductSearch() {
     if (!form.contains(e.target) && !popup.contains(e.target)) closePopup();
   });
 }
+
+// ============================================================
+// 헤더/하단 네비 렌더링 + 초기화 (원본 누락분 복원)
+// ============================================================
+function buildHeaderHTML(active) {
+  const m = getLoggedMember();
+  const cartCount = getLocalCart().reduce((s, it) => s + Number(it.quantity || 0), 0);
+  const navItems = [
+    { key: 'home', href: 'index.html', label: '홈' },
+    { key: 'products', href: 'products.html', label: '상품' },
+    { key: 'wholesale', href: 'wholesale.html', label: '도매' },
+    { key: 'vip', href: 'vip.html', label: 'VIP' },
+    { key: 'orders', href: 'orders.html', label: '주문조회' },
+    { key: 'cart', href: 'cart.html', label: '장바구니' },
+  ];
+  if (m && m.id) navItems.push({ key: 'mypage', href: 'mypage.html', label: '마이페이지' });
+  else navItems.push({ key: 'login', href: 'login.html', label: '로그인' });
+
+  return `<header>
+    <div class="header-toolbar">
+      <a href="index.html" style="font-size:18px;font-weight:800;text-decoration:none;color:inherit;white-space:nowrap;">StockingStory</a>
+      <form id="header-product-search" class="header-product-search" autocomplete="off">
+        <input id="header-product-search-input" type="text" placeholder="상품명 또는 코드 검색">
+        <button type="submit" aria-label="검색"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+        <div id="header-search-popup" class="header-search-popup"></div>
+      </form>
+      <div class="header-nav-wrap">
+        ${navItems.map(n => `<a href="${n.href}" style="padding:6px 10px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;color:${active===n.key?'#111':'#666'};">${n.label}${n.key==='cart'&&cartCount>0?` (${cartCount})`:''}</a>`).join('')}
+      </div>
+    </div>
+  </header>`;
+}
+
+function renderHeader(active) {
+  const el = document.getElementById('app-header');
+  if (!el) return;
+  el.innerHTML = buildHeaderHTML(active || 'home');
+  bindHeaderProductSearch();
+}
+
+function updateBottomNavBadge() {
+  const badge = document.querySelector('#mobile-bottom-nav .cart-badge');
+  const count = getLocalCart().reduce((s, it) => s + Number(it.quantity || 0), 0);
+  if (badge) { badge.textContent = count > 0 ? String(count) : ''; badge.style.display = count > 0 ? 'block' : 'none'; }
+}
+
+function renderBottomNav(active) {
+  if (document.getElementById('mobile-bottom-nav')) return;
+  const m = getLoggedMember();
+  const cartCount = getLocalCart().reduce((s, it) => s + Number(it.quantity || 0), 0);
+  const nav = document.createElement('nav');
+  nav.id = 'mobile-bottom-nav';
+  const items = [
+    { key: 'home', href: 'index.html', label: '홈', icon: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>' },
+    { key: 'products', href: 'products.html', label: '상품', icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/>' },
+    { key: 'wholesale', href: 'wholesale.html', label: '도매', icon: '<path d="M4 7h16v13H4z"/><path d="M8 7V5a4 4 0 018 0v2"/>' },
+    { key: 'cart', href: 'cart.html', label: '장바구니', icon: '<circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h10.2L20 7H7"/>', badge: true },
+    { key: 'mypage', href: m && m.id ? 'mypage.html' : 'login.html', label: m && m.id ? '마이' : '로그인', icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>' },
+  ];
+  nav.innerHTML = items.map(it => `<a class="bottom-nav-item ${active===it.key?'active':''}" href="${it.href}">
+    <svg class="nav-icon" viewBox="0 0 24 24">${it.icon}</svg>
+    <span>${it.label}</span>
+    ${it.badge && cartCount > 0 ? `<span class="cart-badge">${cartCount}</span>` : ''}
+  </a>`).join('');
+  document.body.appendChild(nav);
+}
+
+function setupPageShell(active) {
+  if (_isAdmin) return;
+  const header = document.getElementById('app-header');
+  let main = document.querySelector('.site-main-scroll');
+  if (header && !main) {
+    main = document.createElement('div');
+    main.className = 'site-main-scroll';
+    // 기존 body 자식 중 헤더/스크립트/하단네비 제외한 것을 main으로 이동
+    const moveTargets = [];
+    Array.from(document.body.children).forEach(ch => {
+      if (ch === header) return;
+      if (ch.tagName === 'SCRIPT' || ch.tagName === 'STYLE') return;
+      if (ch.id === 'mobile-bottom-nav' || ch.id === 'floating-top-btn' || ch.id === 'product-scroll-btns') return;
+      moveTargets.push(ch);
+    });
+    moveTargets.forEach(ch => main.appendChild(ch));
+    const wrapper = document.createElement('div');
+    wrapper.className = 'site-wrapper';
+    header.parentNode.insertBefore(wrapper, header);
+    wrapper.appendChild(header);
+    wrapper.appendChild(main);
+  }
+  renderHeader(active);
+  renderFooter();
+  renderBottomNav(active);
+  createScrollButtons();
+  createFloatingTopButton();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const activeMap = {
+    'index':'home','login':'login','signup':'signup','cart':'cart','orders':'orders',
+    'product':'product','mypage':'mypage','myorders':'myorders',
+    'wholesale':'wholesale','vip':'vip','products':'products','products-band':'products-band'
+  };
+  setupPageShell(activeMap[_pathName] || 'home');
+  applyPhoneAttrs();
+});
