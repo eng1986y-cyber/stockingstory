@@ -40,7 +40,49 @@
     .size-detail-table tbody td { padding: 12px 8px; text-align: center; color: #e5e7eb; font-size: 14px; border-bottom: 1px solid #222; }
     .detail-image-wrap { width: 100%; max-width: 100%; margin: 0 auto; }
     .detail-image-wrap img { display: block; width: 100%; height: auto; margin: 0 auto; border-radius: 8px; }
+    
+    /* ⭐ 상품 상세 전용 상단/하단 바로가기 버튼 */
+    #product-scroll-btns {
+      position: fixed;
+      right: 20px;
+      bottom: 90px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 99999;
+    }
+    #product-scroll-btns button {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid #333;
+      background: rgba(26, 26, 26, 0.92);
+      color: #e5e7eb;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 12px rgba(0,0,0,.4);
+      padding: 0;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    #product-scroll-btns button:hover {
+      background: #e5e7eb;
+      color: #111;
+      transform: translateY(-2px);
+    }
     @media (max-width: 768px) {
+      #product-scroll-btns {
+        right: 14px;
+        bottom: 80px;
+      }
+      #product-scroll-btns button {
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+      }
       .ship-cal-box, .size-detail-box { padding: 14px; }
       .ship-cal-box .scal-grid { grid-auto-rows: minmax(48px, 1fr); gap: 4px; }
       .ship-cal-box .scal-day { font-size: 15px; min-height: 48px; }
@@ -50,6 +92,12 @@
 <body>
   <div id="app-header"></div>
   <main id="product-detail" style="color:#e5e7eb;">로딩중...</main>
+
+  <!-- ⭐ 상단/하단 바로가기 버튼 -->
+  <div id="product-scroll-btns">
+    <button id="pd-scroll-top" type="button" title="맨 위로" aria-label="맨 위로">▲</button>
+    <button id="pd-scroll-bottom" type="button" title="맨 아래로" aria-label="맨 아래로">▼</button>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
@@ -523,6 +571,27 @@
     (async () => {
       await loadProduct();
       recordProductView(id);
+    })();
+
+    // ⭐ 상단/하단 이동 버튼 바인딩
+    (function bindProductScrollButtons() {
+      const topBtn = document.getElementById('pd-scroll-top');
+      const bottomBtn = document.getElementById('pd-scroll-bottom');
+      const getScroller = () => document.querySelector('.site-main-scroll');
+      if (topBtn) {
+        topBtn.addEventListener('click', () => {
+          const scroller = getScroller();
+          if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+          else window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+      if (bottomBtn) {
+        bottomBtn.addEventListener('click', () => {
+          const scroller = getScroller();
+          if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+          else window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+        });
+      }
     })();
   </script>
 </body>
