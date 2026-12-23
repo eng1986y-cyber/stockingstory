@@ -1,6 +1,8 @@
 // ============================================================
 // products.js — 상품 등록 / 목록 / 검색 / 페이지네이션 / 수정 / 복제 / 삭제
-// 의존: utils.js (esc, won), product-size-detail.js, config.js
+//              + 엑셀(CSV) 전체/선택 다운로드 + CSV 업로드 재등록
+// 의존: utils.js (esc, won, downloadCSV, parseCSV, readFileAsText),
+//       product-size-detail.js, config.js
 // ============================================================
 
 const form = document.getElementById('product-form');
@@ -52,7 +54,7 @@ const getPerPage = () => isAdminMobile() ? PER_PAGE_MOBILE : PER_PAGE_DESKTOP;
 let selectedProductIds = new Set();
 const listEl = document.getElementById('admin-list');
 
-// ⭐ 밴드 뱃지 추가
+// ⭐ 밴드 뱃지
 function targetGradeBadge(g) {
   if (g === 'wholesale') return `<span class="target-badge target-wholesale">도매</span>`;
   if (g === 'vip') return `<span class="target-badge target-vip">VIP</span>`;
@@ -203,7 +205,7 @@ function bindProductEvents() {
   });
 }
 
-// ============ 상품 수정 모달 ⭐ 밴드전용 옵션 추가 ============
+// ============ 상품 수정 모달 ============
 function showProductEditModal(p) {
   const tg = p.target_grade || 'all';
   const modal = document.createElement('div');
@@ -386,3 +388,148 @@ window.addEventListener('resize', () => {
     renderProducts();
   }
 });
+
+// ============================================================
+// ⭐ 상품 엑셀(CSV) 다운로드 / 업로드 재등록
+// ============================================================
+
+// CSV 컬럼 정의 (헤더 = 그대로 업로드 시 매칭됨)
+const PRODUCT_CSV_COLS = [
+  'product_code', 'name', 'price', 'main_image',
+  'colors', 'sizes', 'hem_option', 'other_option',
+  'min_qty', 'target_grade', 'detail_images', 'size_detail'
+];
+
+// 상품 → CSV 1행으로 변환
+function productToCsvRow(p) {
+  return PRODUCT_CSV_COLS.map(k => {
+    const v = p[k];
+    if (Array.isArray(v)) {
+      if (k === 'size_detail') {
+        // size_detail: [{size,weight,height}] → "S/50/160|M/60/170"
+        return v.map(s => `${s.size || ''}/${s.weight || ''}/${s.height || ''}`).join('|');
+      }
+      return v.join(',');
+    }
+    return v ?? '';
+  });
+}
+
+// CSV 1행 → 상품 객체로 변환 (업로드용)
+function csvRowToProduct(row) {
+  const splitList = s => (s || '').split(',').map(x => x.trim()).filter(Boolean);
+
+  // size_detail: "S/50/160|M/60/170" → [{size,weight,height}]
+  const sizeDetail = (row.size_detail || '')
+    .split('|')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(part => {
+      const [size = '', weight = '', height = ''] = part.split('/').map(x => x.trim());
+      return { size, weight, height };
+    })
+    .filter(x => x.size || x.weight || x.height);
+
+  const price = Number(String(row.price || '').replace(/[^\d.-]/g, '')) || 0;
+  const minQty = Number(row.min_qty) || 1;
+  const grade = ['all', 'wholesale', 'vip', 'band'].includes(row.target_grade)
+    ? row.target_grade : 'all';
+
+  return {
+    product_code: (row.product_code || '').trim() || null,
+    name: (row.name || '').trim(),
+    price,
+    main_image: (row.main_image || '').trim(),
+    detail_images: splitList(row.detail_images),
+    colors: splitList(row.colors),
+    sizes: splitList(row.sizes),
+    hem_option: splitList(row.hem_option),
+    other_option: splitList(row.other_option),
+    min_qty: minQty,
+    target_grade: grade,
+    size_detail: sizeDetail,
+  };
+}
+
+// 전체 엑셀 다운로드
+document.getElementById('product-excel-all-btn').onclick = () => {
+  if (!allProducts.length) return alert('다운로드할 상품이 없습니다.');
+  const rows = [PRODUCT_CSV_COLS, ...allProducts.map(productToCsvRow)];
+  downloadCSV(`products_all_${Date.now()}.csv`, rows);
+};
+
+// 선택 엑셀 다운로드
+document.getElementById('product-excel-selected-btn').onclick = () => {
+  if (!selectedProductIds.size) return alert('선택된 상품이 없습니다.');
+  const selected = allProducts.filter(p => selectedProductIds.has(String(p.id)));
+  const rows = [PRODUCT_CSV_COLS, ...selected.map(productToCsvRow)];
+  downloadCSV(`products_selected_${Date.now()}.csv`, rows);
+};
+
+// 엑셀(CSV) 업로드 → 상품 재등록
+document.getElementById('product-excel-upload').onchange = async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  e.target.value = ''; // 같은 파일 재선택 가능하게 초기화
+
+  let text;
+  try {
+    text = await readFileAsText(file);
+  } catch (err) {
+    alert('파일 읽기 실패: ' + err.message);
+    return;
+  }
+
+  const rows = parseCSV(text);
+  if (!rows.length) return alert('CSV 파일이 비어있습니다.');
+
+  // 헤더 검증 (name 필수)
+  if (!('name' in rows[0])) {
+    return alert('CSV 헤더에 name 컬럼이 없습니다.\n이 관리자페이지에서 다운로드한 파일을 그대로 업로드해주세요.');
+  }
+
+  const products = rows
+    .map(csvRowToProduct)
+    .filter(p => p.name); // 상품명 없는 행 스킵
+
+  if (!products.length) return alert('등록할 상품이 없습니다. (name 컬럼이 비어있음)');
+
+  // 중복 정책: product_code가 있으면 기존 상품 업데이트, 없으면 신규 등록
+  // → 사용자 선택 대신 간단하게 "모두 신규 등록"으로 처리하되,
+  //   product_code가 이미 존재하면 그 상품을 업데이트하도록 하자.
+  //   (원하면 아래 정책을 주석대로 바꿔도 됨)
+
+  if (!confirm(`총 ${products.length}개 상품을 등록할까요?\n\n· product_code가 이미 있으면 해당 상품을 덮어쓰기(수정)합니다.\n· 없는 product_code는 신규 등록합니다.`)) return;
+
+  // 기존 상품 product_code → id 매핑
+  const { data: existing, error: exErr } = await db.from('products').select('id, product_code');
+  if (exErr) {
+    alert('기존 상품 조회 실패: ' + exErr.message);
+    return;
+  }
+  const codeToId = new Map();
+  (existing || []).forEach(p => { if (p.product_code) codeToId.set(String(p.product_code), p.id); });
+
+  let inserted = 0, updated = 0, failed = 0;
+
+  for (const p of products) {
+    try {
+      const existingId = p.product_code ? codeToId.get(String(p.product_code)) : null;
+      if (existingId) {
+        const { error } = await db.from('products').update(p).eq('id', existingId);
+        if (error) throw error;
+        updated++;
+      } else {
+        const { error } = await db.from('products').insert(p);
+        if (error) throw error;
+        inserted++;
+      }
+    } catch (err) {
+      console.error('[csv upload]', p, err);
+      failed++;
+    }
+  }
+
+  alert(`업로드 완료!\n\n신규 등록: ${inserted}개\n업데이트: ${updated}개\n실패: ${failed}개`);
+  loadAdminList();
+};
