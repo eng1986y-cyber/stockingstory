@@ -60,3 +60,68 @@ function printHTML(title, rows) {
   w.document.close();
   setTimeout(() => { w.focus(); w.print(); }, 300);
 }
+
+// ============================================================
+// ⭐ CSV 업로드 파서 (BOM 제거 + 따옴표 처리 + 헤더→객체 배열)
+// ============================================================
+
+function parseCSV(text) {
+  // BOM 제거
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+
+  const rows = [];
+  let row = [], cur = '', inQ = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { cur += '"'; i++; }  // escaped quote
+        else inQ = false;
+      } else {
+        cur += c;
+      }
+    } else {
+      if (c === '"') {
+        inQ = true;
+      } else if (c === ',') {
+        row.push(cur);
+        cur = '';
+      } else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cur);
+        cur = '';
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        row = [];
+      } else {
+        cur += c;
+      }
+    }
+  }
+  // 마지막 줄 처리
+  if (cur !== '' || row.length > 0) {
+    row.push(cur);
+    if (row.length > 1 || row[0] !== '') rows.push(row);
+  }
+
+  if (!rows.length) return [];
+
+  const header = rows[0].map(h => h.trim());
+  return rows.slice(1).map(r => {
+    const obj = {};
+    header.forEach((h, idx) => {
+      obj[h] = (r[idx] ?? '').trim();
+    });
+    return obj;
+  });
+}
+
+// 파일 → 텍스트 읽기 (Promise)
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('파일 읽기 실패'));
+    reader.readAsText(file, 'UTF-8');
+  });
+}
