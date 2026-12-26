@@ -531,7 +531,9 @@
       const { data, error } = await db.from('products').select('*').order('created_at', { ascending: false });
       if (error) { list.innerHTML = '<p>상품을 불러올 수 없습니다.</p>'; return; }
       if (!data || data.length === 0) { list.innerHTML = '<p>등록된 상품이 없습니다.</p>'; return; }
-      allProducts = filterProductsByGrade(data);
+      // ⭐ PC: 신규상품 6개×2줄=12개 / 모바일: 페이지네이션용 전체 유지
+      const filtered = filterProductsByGrade(data);
+      allProducts = isPC() ? filtered.slice(0, 12) : filtered;
       applyGridColumns();
       currentPage = 1;
       renderPage();
@@ -611,9 +613,11 @@
         (viewData || []).forEach(row => { viewCountMap[String(row.product_id)] = (viewCountMap[String(row.product_id)] || 0) + 1; });
       } catch {}
       
+      // ⭐ PC: 인기상품 6개×3줄=18개 / 모바일: 기존 12개 유지
+      const limit = isPC() ? 18 : 12;
       popularProducts = products.map(p => ({ ...p, _viewCount: viewCountMap[String(p.id)] || 0 }))
         .sort((a, b) => b._viewCount !== a._viewCount ? b._viewCount - a._viewCount : new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 12);
+        .slice(0, limit);
       popularCurrentPage = 1;
       renderPopularPage();
     }
